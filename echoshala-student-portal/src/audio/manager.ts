@@ -1,0 +1,136 @@
+// The one place that makes sound. Speech and graph tones share a single slot,
+// so two sources can never play at once.
+import type { Language } from '../content/types.ts'
+
+/** Tones glide through `hz`, spending `ms` on each step. One value is a steady note. */
+export type Chunk = { text: string; lang: Language } | { hz: number[]; ms: number; label?: string }
+/** guidance: the app helping. feedback: results. lesson and explain: what the student asked to hear. */
+export type Channel = 'guidance' | 'feedback' | 'explain' | 'lesson'
+export interface Job { channel: Channel; chunks: Chunk[]; key?: string; onDone?: () => void }
+
+export interface Engine {
+  /** Plays one chunk, calls `done` when it ends, and returns a way to cut it off. */
+  play: (chunk: Chunk, rate: number, done: (result: 'ended' | 'blocked') => void) => () => void
+}
+export interface AudioState { status: 'idle' | 'speaking' | 'paused' | 'listening'; channel: Channel | null; key: string | null; caption: string; index: number }
+export interface Preferences { guidance: boolean; reader: boolean; guidanceRate: number; lessonRate: number }
+
+const IDLE: AudioState = { status: 'idle', channel: null, key: null, caption: '', index: 0 }
+const words = (c: Chunk) => ('text' in c ? c.text : (c.label ?? ''))
+export const textOf = (chunks: Chunk[]) => chunks.map(words).filter(Boolean).join(' ')
+
+export class AudioManager {
+  private job: Job | null = null
+  private index = 0
+  private cut: (() => void) | null = null
+  /** A lesson set aside while a control's name is spoken. */
+  private aside: { job: Job; index: number } | null = null
+  private last: Job | null = null
+  private blocked = false
+  private listeners = new Set<() => void>()
+  private state: AudioState = IDLE
+  private readonly engine: Engine
+  private readonly preferences: () => Preferences
+  private readonly announce: (text: string) => void
+
+  /** `announce` hands text to the screen reader instead of speaking it. */
+  constructor(engine: Engine, preferences: () => Preferences, announce: (text: string) => void) {
+    this.engine = engine
+    this.preferences = preferences
+    this.announce = announce
+  }
+
+  getState = () => this.state
+  subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener) } }
+
+  /** Text is either spoken here or given to the screen reader. Never both. */
+  play = (job: Job) => {
+    const p = this.preferences()
+    const helping = job.channel === 'guidance' || job.channel === 'feedback'
+    if (helping && job.chunks.some((c) => 'text' in c)) this.last = job
+    if (helping && p.reader) {
+      this.announce(textOf(job.chunks))
+      job.onDone?.()
+      return
+    }
+    if (job.channel === 'guidance') {
+      if (!p.guidance || this.state.status === 'listening') return
+      const busy = this.job ?? this.aside?.job
+      if (busy && busy.channel !== 'guidance') return
+    }
+    this.clear()
+    this.job = job
+    if (!helping) this.last = job
+    this.step(0)
+  }
+
+  /** Speaks a control's name when touched. A lesson that was playing is paused, not lost. */
+  interject = (chunks: Chunk[]) => {
+    const p = this.preferences()
+    if (p.reader || this.state.status === 'listening') return
+    const keep = this.aside ?? (this.job && this.job.channel !== 'guidance' ? { job: this.job, index: this.index } : null)
+    this.clear()
+    this.aside = keep
+    this.job = { channel: 'guidance', chunks }
+    this.step(0)
+  }
+
+  pause = () => {
+    if (!this.job || this.state.status !== 'speaking') return
+    this.cut?.()
+    this.cut = null
+    this.emit({ ...this.state, status: 'paused' })
+  }
+  /** Phones cannot pause speech reliably, so the current sentence starts again. */
+  resume = () => {
+    if (this.state.status !== 'paused') return
+    if (this.aside) { this.job = this.aside.job; this.index = this.aside.index; this.aside = null }
+    if (this.job) this.step(this.index)
+  }
+  /** Always wins, whatever is playing. */
+  stop = () => { this.clear(); this.emit(IDLE) }
+  repeat = () => { if (this.last) { const job = this.last; this.play(this.preferences().reader && (job.channel === 'guidance' || job.channel === 'feedback') ? job : { ...job, channel: job.channel === 'guidance' ? 'explain' : job.channel, onDone: undefined }) } }
+  hasLast = () => this.last !== null
+  /** The student moved to another page, so what they heard before no longer applies. */
+  leavePage = () => { this.stop(); this.last = null }
+
+  setListening = (on: boolean) => {
+    if (on) { this.clear(); this.emit({ ...IDLE, status: 'listening' }) } else if (this.state.status === 'listening') this.emit(IDLE)
+  }
+  /** Browsers refuse sound before the first tap. This starts whatever was refused, and says if there was any. */
+  unlock = (): boolean => {
+    if (!this.blocked || !this.job) return false
+    this.blocked = false
+    this.step(this.index)
+    return true
+  }
+
+  private clear() { this.cut?.(); this.cut = null; this.job = null; this.aside = null; this.index = 0; this.blocked = false }
+  private emit(state: AudioState) { this.state = state; this.listeners.forEach((l) => l()) }
+
+  private step(index: number) {
+    const job = this.job!
+    this.cut?.()
+    this.cut = null
+    this.index = index
+    if (index >= job.chunks.length) {
+      this.job = null
+      const { aside } = this
+      this.emit(aside ? { status: 'paused', channel: aside.job.channel, key: aside.job.key ?? null, caption: words(aside.job.chunks[aside.index]), index: aside.index } : IDLE)
+      job.onDone?.()
+      return
+    }
+    const chunk = job.chunks[index]
+    this.emit({ status: 'speaking', channel: job.channel, key: job.key ?? null, caption: words(chunk), index })
+    const p = this.preferences()
+    let over = false
+    const cut = this.engine.play(chunk, job.channel === 'lesson' ? p.lessonRate : p.guidanceRate, (result) => {
+      if (over || this.job !== job) return
+      over = true
+      if (result === 'blocked') { this.blocked = true; this.emit({ ...this.state, status: 'paused' }); return }
+      this.cut = null
+      this.step(index + 1)
+    })
+    if (!over) this.cut = () => { over = true; cut() }
+  }
+}

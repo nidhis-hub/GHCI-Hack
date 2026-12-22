@@ -1,0 +1,38 @@
+// Lightweight preferences, kept in localStorage on this device.
+import type { Language } from '../content/types.ts'
+import { createStore, useStore } from './createStore.ts'
+
+/** reader: TalkBack or VoiceOver speaks. voice: EchoShala speaks and taps are announced first. visual: normal taps. */
+export type Mode = 'reader' | 'voice' | 'visual'
+export interface Settings {
+  language: Language
+  mode: Mode | null
+  guidance: boolean
+  speakFocus: boolean
+  guidanceRate: number
+  lessonRate: number
+  detail: 'short' | 'detailed'
+  voices: Partial<Record<Language, string>>
+  haptics: boolean
+  micNoticeSeen: boolean
+  theme: 'system' | 'light' | 'dark'
+  textSize: 'normal' | 'large' | 'largest'
+  reduceMotion: boolean
+}
+export const DEFAULTS: Settings = {
+  language: 'mr', mode: null, guidance: true, speakFocus: true, guidanceRate: 1, lessonRate: 1, detail: 'detailed', voices: {}, haptics: true,
+  micNoticeSeen: false, theme: 'system', textSize: 'normal', reduceMotion: false,
+}
+export const RATES = [0.6, 0.8, 1, 1.25, 1.5, 2]
+
+const load = (key: string) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null') } catch { return null } }
+const save = (key: string) => (value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* Storage can be blocked. The app still works for this visit. */ } }
+
+const KEY = 'echoshala-student-settings'
+export const settingsStore = createStore<Settings>({ ...DEFAULTS, ...load(KEY) }, save(KEY))
+export const useSettings = () => useStore(settingsStore)
+export const changeSettings = (changes: Partial<Settings>) => settingsStore.set((s) => ({ ...s, ...changes }))
+
+const SESSION = 'echoshala-student-session'
+/** The signed-in demonstration student. There is no real account behind it. */
+export const sessionStore = createStore<string | null>(load(SESSION), save(SESSION))

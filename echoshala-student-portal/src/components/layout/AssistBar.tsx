@@ -1,0 +1,98 @@
+import { CircleHelp, Mic, MicOff, Pause, Play, RotateCcw, Square, type LucideIcon } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { audio, say, useAudio } from '../../audio/index.ts'
+import { L } from '../../content/types.ts'
+import { C, useT } from '../../i18n/index.ts'
+import { changeSettings, useSettings } from '../../state/settings.ts'
+import { speakPage } from '../../voice/guide.ts'
+import { canListen, listen, stopListening } from '../../voice/recognition.ts'
+import { Button } from '../ui/Button.tsx'
+import { Dialog } from '../ui/Dialog.tsx'
+import { HelpDialog } from './HelpDialog.tsx'
+import { useCommandRunner } from './useCommandRunner.ts'
+
+const S = {
+  bar: L('Voice assistance', 'आवाज सहाय्य', 'आवाज़ सहायता'),
+  speak: L('Speak', 'बोला', 'बोलो'), speakLong: L('Speak a command', 'बोलून सूचना द्या', 'बोलकर आदेश दो'), endLong: L('Stop listening', 'ऐकणे थांबवा', 'सुनना बंद करो'),
+  listening: L('Listening. Speak now.', 'ऐकत आहे. आता बोला.', 'सुनना चालू है। अब बोलो।'),
+  ready: L('Voice help is ready. Press Help to hear what you can do.', 'आवाज सहाय्य तयार आहे. काय करता येईल ते ऐकण्यासाठी मदत दाबा.', 'आवाज़ सहायता तैयार है। क्या कर सकते हो, सुनने के लिए मदद दबाओ।'),
+  nothing: L('I did not hear anything. Press Speak to try again, or use the buttons.', 'मला काही ऐकू आले नाही. पुन्हा बोला दाबा किंवा बटणे वापरा.', 'मुझे कुछ सुनाई नहीं दिया। फिर बोलो दबाओ या बटन इस्तेमाल करो।'),
+  denied: L('The microphone is not allowed. You can do everything with the buttons.', 'मायक्रोफोनला परवानगी नाही. सर्व काही बटणांनी करता येते.', 'माइक्रोफ़ोन की अनुमति नहीं है। सब कुछ बटनों से हो सकता है।'),
+  network: L('Voice commands need the internet. You can use the buttons.', 'बोलून सूचना देण्यासाठी इंटरनेट लागते. बटणे वापरा.', 'बोलकर आदेश देने के लिए इंटरनेट चाहिए। बटन इस्तेमाल करो।'),
+  micTitle: L('Before you use your voice', 'आवाज वापरण्यापूर्वी', 'आवाज़ इस्तेमाल करने से पहले'),
+  mic: L('EchoShala listens only after you press Speak, and it does not keep your voice. Your browser turns speech into text, and it may send the sound to the company that makes the browser. You never have to use your voice.', 'तुम्ही बोला दाबल्यावरच इकोशाला ऐकते, आणि तुमचा आवाज साठवत नाही. ब्राउझर बोलण्याचे अक्षरांत रूपांतर करतो आणि आवाज ब्राउझर बनवणाऱ्या कंपनीकडे पाठवू शकतो. आवाज वापरणे बंधनकारक नाही.', 'इकोशाला तभी सुनता है जब तुम बोलो दबाते हो, और तुम्हारी आवाज़ नहीं रखता। ब्राउज़र बोली को अक्षरों में बदलता है और आवाज़ ब्राउज़र बनाने वाली कंपनी को भेज सकता है। आवाज़ का इस्तेमाल ज़रूरी नहीं है।'),
+  agree: L('Allow and speak', 'परवानगी द्या आणि बोला', 'अनुमति दो और बोलो'),
+}
+
+function BarButton({ icon: Icon, label, name, ...props }: { icon: LucideIcon; label: string; name?: string; onClick: () => void; disabled?: boolean; pressed?: boolean }) {
+  const { pressed, ...rest } = props
+  return (
+    <button type="button" aria-label={name} aria-pressed={pressed} {...rest} className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-medium disabled:opacity-50 sm:flex-row sm:gap-2 sm:px-4 sm:text-base ${pressed ? 'bg-bad text-surface' : 'text-heading not-disabled:hover:bg-sky'}`}>
+      <Icon aria-hidden className="size-6 shrink-0" /><span className="max-w-full text-center leading-tight">{label}</span>
+    </button>
+  )
+}
+
+/** The same five controls on every screen. */
+export function AssistBar() {
+  const t = useT()
+  const { language, micNoticeSeen } = useSettings()
+  const { status, caption } = useAudio()
+  const [help, setHelp] = useState(false)
+  const [notice, setNotice] = useState(false)
+  const openHelp = useCallback(() => setHelp(true), [])
+  const run = useCommandRunner(openHelp)
+  const listening = status === 'listening'
+
+  const startListening = () => {
+    // A short tone marks the start, so nothing spoken gets into the microphone.
+    audio.play({ channel: 'explain', chunks: [{ hz: [660, 990], ms: 160 }], onDone: () => {
+      audio.setListening(true)
+      try {
+        listen(language, (result) => {
+          audio.setListening(false)
+          if ('heard' in result) run(result.heard)
+          else say('feedback', t(S[result.failed]))
+        })
+      } catch { audio.setListening(false); say('feedback', t(S.denied)) }
+    } })
+  }
+  const speak = () => {
+    if (listening) { stopListening(); audio.setListening(false) } else if (micNoticeSeen) startListening()
+    else { setNotice(true); say('explain', `${t(S.micTitle)}. ${t(S.mic)}`) }
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { stopListening(); audio.stop() } }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  return (
+    <section aria-label={t(S.bar)} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_rgb(16_23_71/0.08)]">
+      <div className="mx-auto max-w-3xl px-2 py-1.5">
+        <div aria-hidden className="flex h-7 items-center gap-2 px-2 text-sm text-muted">
+          {status === 'speaking' && <span className="sound-bars flex h-4 items-center gap-0.5"><span className="h-4 w-1 rounded bg-link" /><span className="h-4 w-1 rounded bg-link" /><span className="h-4 w-1 rounded bg-link" /></span>}
+          {listening && <Mic className="size-4 text-bad" />}
+          <span className="truncate">{listening ? t(S.listening) : caption || t(S.ready)}</span>
+        </div>
+        <div data-direct className="flex gap-1">
+          <BarButton icon={RotateCcw} label={t(C.repeat)} onClick={() => (audio.hasLast() ? audio.repeat() : speakPage())} />
+          {status === 'paused' ? <BarButton data-wakes icon={Play} label={t(C.resume)} onClick={audio.resume} /> : <BarButton data-wakes icon={Pause} label={t(C.pause)} disabled={status !== 'speaking'} onClick={audio.pause} />}
+          <BarButton icon={Square} label={t(C.stop)} onClick={() => { stopListening(); audio.stop() }} />
+          <BarButton icon={CircleHelp} label={t(C.help)} onClick={openHelp} />
+          {canListen && <BarButton icon={listening ? MicOff : Mic} label={t(S.speak)} name={listening ? t(S.endLong) : t(S.speakLong)} pressed={listening} onClick={speak} />}
+        </div>
+      </div>
+      {help && <HelpDialog onClose={() => setHelp(false)} onCommand={run} />}
+      {notice && (
+        <Dialog title={t(S.micTitle)} onClose={() => { audio.stop(); setNotice(false) }}>
+          <p className="mb-6">{t(S.mic)}</p>
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button onClick={() => { audio.stop(); setNotice(false) }}>{t(C.cancel)}</Button>
+            <Button variant="primary" onClick={() => { changeSettings({ micNoticeSeen: true }); setNotice(false); startListening() }}>{t(S.agree)}</Button>
+          </div>
+        </Dialog>
+      )}
+    </section>
+  )
+}

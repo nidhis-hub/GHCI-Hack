@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", system-ui, sans-serif;
+  /* Brand constants. The same in both themes. */
+  --color-navy: #101747;
+  --color-cyan: #079fe8;
+  /* Everything below changes with the theme. */
+  --color-heading: #101747;
+  --color-brand: #101747;
+  --color-brand-soft: #17245b;
+  --color-on-brand: #ffffff;
+  --color-flow: #079fe8;
+  --color-surface: #ffffff;
+  --color-mark: #b9e4fb;
+  --color-avatar: #101747;
+  --color-link: #05699b;
+  --color-sky: #eaf6fd;
+  --color-canvas: #f7f9fc;
+  --color-ink: #172033;
+  --color-muted: #5f6a7d;
+  --color-line: #e6eaf0;
+  --color-control: #858fa1;
+  --color-good: #17693f;
+  --color-good-soft: #e6f5ec;
+  --color-warn: #8a4b00;
+  --color-warn-soft: #fff3df;
+  --color-bad: #a3242f;
+  --color-bad-soft: #fdecee;
+}
+
+html { color-scheme: light; }
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-heading: #f2f6fd;
+  --color-brand: #079fe8;
+  --color-brand-soft: #3bb4f0;
+  --color-on-brand: #0a1030;
+  --color-flow: #eaf6fd;
+  --color-surface: #151c33;
+  --color-mark: #1d5578;
+  --color-avatar: #4358b8;
+  --color-link: #63c5f6;
+  --color-sky: #1c2b4b;
+  --color-canvas: #0c1122;
+  --color-ink: #e4eaf5;
+  --color-muted: #a8b3c8;
+  --color-line: #2b3654;
+  --color-control: #75839f;
+  --color-good: #7fdca8;
+  --color-good-soft: #123329;
+  --color-warn: #f6c177;
+  --color-warn-soft: #3a2b14;
+  --color-bad: #ff9ea6;
+  --color-bad-soft: #431f28;
+}
+html[data-density="compact"] { --spacing: 0.215rem; }
+
+@layer base {
+  html { color: var(--color-ink); background: var(--color-canvas); text-rendering: optimizeLegibility; scroll-padding-bottom: 6rem; }
+  html[data-text="large"] { font-size: 112.5%; }
+  html[data-text="largest"] { font-size: 131%; }
+  body { min-width: 320px; min-height: 100vh; line-height: 1.6; }
+  h1, h2, h3 { color: var(--color-heading); font-weight: 600; line-height: 1.25; text-wrap: balance; }
+  button:not(:disabled), summary, label:has(input[type="checkbox"]) { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-link); outline-offset: 2px; }
+  h1:focus { outline: none; }
+  dialog { margin: auto; color: inherit; }
+  dialog::backdrop { background: rgb(16 23 71 / 0.45); }
+  html[data-theme="dark"] dialog { border: 1px solid var(--color-control); }
+  html[data-theme="dark"] dialog::backdrop { background: rgb(3 6 16 / 0.7); }
+  progress { appearance: none; border: 0; background: var(--color-line); }
+  progress::-webkit-progress-bar { background: var(--color-line); }
+  progress::-webkit-progress-value { background: var(--color-link); }
+  progress::-moz-progress-bar { background: var(--color-link); }
+}
+
+@utility field {
+  width: 100%;
+  border-radius: 0.6rem;
+  border: 1px solid var(--color-control);
+  background: var(--color-surface);
+  padding: 0.6rem 0.8rem;
+  &:disabled { background: var(--color-canvas); color: var(--color-muted); }
+}
+@utility panel {
+  border-radius: 1rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+/* Easier reading: looser lines and letters, and no very small text. */
+html[data-readable="on"] body { line-height: 1.85; letter-spacing: 0.02em; word-spacing: 0.08em; }
+html[data-readable="on"] .text-sm { font-size: 0.97rem; line-height: 1.7; }
+
+/* Present only for a moment while the theme changes. */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-change *, html.theme-change *::before { transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease !important; }
+}
+
+/* Avatar fan-out: position comes from --i, set on each item. */
+.avatar-stack { --step: 1.9rem; --size: 3rem; width: calc(var(--n) * 3.5rem); max-width: 100%; }
+.avatar-stack > li { transform: translateX(calc(var(--i) * var(--step))); transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.avatar-stack:is(:hover, :focus-within) { --step: 3.4rem; }
+.avatar-stack:is(:hover, :focus-within) > li { transform: translateX(calc(var(--i) * var(--step))) rotate(calc((var(--i) - (var(--n) - 1) / 2) * 3deg)); }
+.avatar-stack > li:is(:hover, :focus-within) { z-index: 20; }
+@media (max-width: 480px) { .avatar-stack:is(:hover, :focus-within) { --step: 2.9rem; } }
+
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
