@@ -1,6 +1,7 @@
 // Deterministic checks. These run on every draft and after every edit,
 // whether or not an AI provider is configured.
 import type { EchoMapContent, Flag, SectionKey } from '../shared/echomap.ts'
+import { LANGUAGES, type Language } from '../shared/portal.ts'
 
 const normalise = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim()
 
@@ -45,7 +46,8 @@ export function checkBalance(expression: string): string | null {
   return `Not balanced: ${wrong.map((el) => `${el} is ${left[el] ?? 0} on the left and ${right[el] ?? 0} on the right`).join('; ')}.`
 }
 
-export function runRules(content: EchoMapContent, passage: string): Flag[] {
+/** Text is required only in the languages chosen for the lesson. */
+export function runRules(content: EchoMapContent, passage: string, languages: readonly Language[] = LANGUAGES): Flag[] {
   const flags: Flag[] = []
   const text = normalise(passage)
   const known = new Set(numbersIn(passage))
@@ -70,9 +72,9 @@ export function runRules(content: EchoMapContent, passage: string): Flag[] {
   for (const c of content.concepts.items) {
     source('concepts', c.id, c.name, c.sourceQuote)
     need('concepts', c.id, c.name, {
-      name: c.name, 'Marathi name': c.nameMr, 'Hindi name': c.nameHi, 'key term': c.keyTerm,
-      'English explanation': c.text.en.short, 'Marathi explanation': c.text.mr.short, 'Hindi explanation': c.text.hi.short,
-      'English example': c.text.en.example, 'Marathi example': c.text.mr.example, 'Hindi example': c.text.hi.example,
+      name: c.name, 'key term': c.keyTerm, 'English explanation': c.text.en.short, 'English example': c.text.en.example,
+      ...(languages.includes('mr') && { 'Marathi name': c.nameMr, 'Marathi explanation': c.text.mr.short, 'Marathi example': c.text.mr.example }),
+      ...(languages.includes('hi') && { 'Hindi name': c.nameHi, 'Hindi explanation': c.text.hi.short, 'Hindi example': c.text.hi.example }),
     })
     // A counted value such as "4 chambers" is often written as a word in the passage.
     const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
@@ -86,10 +88,11 @@ export function runRules(content: EchoMapContent, passage: string): Flag[] {
     need('diagrams', d.id, d.title, { title: d.title, introduction: d.introduction })
     if (!d.parts.length) add('diagrams', d.id, d.title, 'missing', 'The diagram has no parts.')
     const labels = new Set(d.parts.map((p) => normalise(p.label)))
+    if (d.parts.some((p, i) => p.order < 1 || d.parts.findIndex((o) => o.order === p.order) !== i)) add('diagrams', d.id, d.title, 'inconsistent', 'Give every part its own place in the exploring order, starting at 1.')
     for (const p of d.parts) {
       const itemId = `${d.id}/${p.id}`
       source('diagrams', itemId, p.label, p.sourceQuote)
-      need('diagrams', itemId, p.label, { label: p.label, 'Marathi label': p.labelMr, function: p.function, position: p.position })
+      need('diagrams', itemId, p.label, { label: p.label, ...(languages.includes('mr') && { 'Marathi label': p.labelMr }), function: p.function, position: p.position })
       const { x, y, width, height } = p.region
       if (x < 0 || y < 0 || width <= 0 || height <= 0 || x + width > 100 || y + height > 100) add('diagrams', itemId, p.label, 'inconsistent', 'The touch region goes outside the diagram.')
       else if (width < 14 || height < 10) add('diagrams', itemId, p.label, 'doubtful', 'The touch region may be too small to find by finger.')
@@ -145,8 +148,8 @@ export function runRules(content: EchoMapContent, passage: string): Flag[] {
 }
 
 /** Re-runs the rules, keeping AI flags and any decisions the teacher already made. */
-export function refreshFlags(content: EchoMapContent, passage: string, previous: Flag[]): Flag[] {
+export function refreshFlags(content: EchoMapContent, passage: string, previous: Flag[], languages: readonly Language[]): Flag[] {
   const dismissed = new Map(previous.map((f) => [f.id, f.dismissed]))
-  const rules = runRules(content, passage).map((f) => ({ ...f, dismissed: dismissed.get(f.id) ?? null }))
+  const rules = runRules(content, passage, languages).map((f) => ({ ...f, dismissed: dismissed.get(f.id) ?? null }))
   return [...rules, ...previous.filter((f) => f.origin === 'ai')]
 }

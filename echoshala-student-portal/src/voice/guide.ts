@@ -6,7 +6,13 @@ import { settingsStore } from '../state/settings.ts'
 import type { Command } from './commands.ts'
 
 export type Commands = Partial<Record<Command, () => void>>
-interface Layer { actions: string[]; commands: Commands }
+interface Layer {
+  actions: string[]; commands: Commands
+  /** Tries to use a spoken sentence, such as an answer. Returns true if it did. */
+  hear?: (sentence: string) => boolean
+  /** Said when a sentence is neither heard as an answer nor a command. */
+  unsure?: string
+}
 interface Page extends Layer { title: string; intro: string }
 
 let page: Page = { title: '', intro: '', actions: [], commands: {} }
@@ -17,6 +23,8 @@ export const getGuide = () => ({
   title: page.title, intro: page.intro,
   actions: [...[...layers.values()].flatMap((l) => l.actions), ...page.actions],
   commands: Object.assign({}, page.commands, ...[...layers.values()].map((l) => l.commands)) as Commands,
+  hear: (sentence: string) => [...layers.values()].some((l) => l.hear?.(sentence)),
+  unsure: [...layers.values()].find((l) => l.unsure)?.unsure,
 })
 /** Said together with the next page's introduction, for example "You are signed in". */
 export const greetNextPage = (text: string) => { greeting = text }

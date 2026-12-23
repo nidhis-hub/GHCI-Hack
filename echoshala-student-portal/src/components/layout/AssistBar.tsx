@@ -1,11 +1,15 @@
 import { CircleHelp, Mic, MicOff, Pause, Play, RotateCcw, Square, type LucideIcon } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { audio, say, useAudio } from '../../audio/index.ts'
 import { L } from '../../content/types.ts'
 import { C, useT } from '../../i18n/index.ts'
-import { changeSettings, useSettings } from '../../state/settings.ts'
+import { useConfig } from '../../services/config.ts'
+import { useOnline } from '../../services/online.ts'
+import { useStore } from '../../state/createStore.ts'
+import { changeSettings, sessionStore, useSettings } from '../../state/settings.ts'
+import { dictation, takeReceiver } from '../../voice/dictation.ts'
 import { speakPage } from '../../voice/guide.ts'
-import { canListen, listen, stopListening } from '../../voice/recognition.ts'
+import { earFor, finishListening, listen, stopListening } from '../../voice/recognition.ts'
 import { Button } from '../ui/Button.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
 import { HelpDialog } from './HelpDialog.tsx'
@@ -13,14 +17,16 @@ import { useCommandRunner } from './useCommandRunner.ts'
 
 const S = {
   bar: L('Voice assistance', 'आवाज सहाय्य', 'आवाज़ सहायता'),
-  speak: L('Speak', 'बोला', 'बोलो'), speakLong: L('Speak a command', 'बोलून सूचना द्या', 'बोलकर आदेश दो'), endLong: L('Stop listening', 'ऐकणे थांबवा', 'सुनना बंद करो'),
-  listening: L('Listening. Speak now.', 'ऐकत आहे. आता बोला.', 'सुनना चालू है। अब बोलो।'),
+  speak: L('Speak', 'बोला', 'बोलो'), speakLong: L('Speak a command', 'बोलून सूचना द्या', 'बोलकर आदेश दो'), endLong: L('Finish speaking', 'बोलणे पूर्ण झाले', 'बोलना पूरा हुआ'),
+  listening: L('Listening. Speak now, then press the button again.', 'ऐकत आहे. आता बोला, मग बटण पुन्हा दाबा.', 'सुनना चालू है। अब बोलो, फिर बटन दोबारा दबाओ।'),
   ready: L('Voice help is ready. Press Help to hear what you can do.', 'आवाज सहाय्य तयार आहे. काय करता येईल ते ऐकण्यासाठी मदत दाबा.', 'आवाज़ सहायता तैयार है। क्या कर सकते हो, सुनने के लिए मदद दबाओ।'),
   nothing: L('I did not hear anything. Press Speak to try again, or use the buttons.', 'मला काही ऐकू आले नाही. पुन्हा बोला दाबा किंवा बटणे वापरा.', 'मुझे कुछ सुनाई नहीं दिया। फिर बोलो दबाओ या बटन इस्तेमाल करो।'),
   denied: L('The microphone is not allowed. You can do everything with the buttons.', 'मायक्रोफोनला परवानगी नाही. सर्व काही बटणांनी करता येते.', 'माइक्रोफ़ोन की अनुमति नहीं है। सब कुछ बटनों से हो सकता है।'),
   network: L('Voice commands need the internet. You can use the buttons.', 'बोलून सूचना देण्यासाठी इंटरनेट लागते. बटणे वापरा.', 'बोलकर आदेश देने के लिए इंटरनेट चाहिए। बटन इस्तेमाल करो।'),
+  service: L('Speech cannot be read right now. You can use the buttons.', 'बोलणे आत्ता ओळखता येत नाही. बटणे वापरा.', 'बोली अभी पहचानी नहीं जा सकती। बटन इस्तेमाल करो।'),
   micTitle: L('Before you use your voice', 'आवाज वापरण्यापूर्वी', 'आवाज़ इस्तेमाल करने से पहले'),
   mic: L('EchoShala listens only after you press Speak, and it does not keep your voice. Your browser turns speech into text, and it may send the sound to the company that makes the browser. You never have to use your voice.', 'तुम्ही बोला दाबल्यावरच इकोशाला ऐकते, आणि तुमचा आवाज साठवत नाही. ब्राउझर बोलण्याचे अक्षरांत रूपांतर करतो आणि आवाज ब्राउझर बनवणाऱ्या कंपनीकडे पाठवू शकतो. आवाज वापरणे बंधनकारक नाही.', 'इकोशाला तभी सुनता है जब तुम बोलो दबाते हो, और तुम्हारी आवाज़ नहीं रखता। ब्राउज़र बोली को अक्षरों में बदलता है और आवाज़ ब्राउज़र बनाने वाली कंपनी को भेज सकता है। आवाज़ का इस्तेमाल ज़रूरी नहीं है।'),
+  micService: L('EchoShala listens only after you press Speak, and it does not keep your voice. The sound goes through EchoShala’s server to a speech service that turns it into text. Your name is not sent with it. You never have to use your voice.', 'तुम्ही बोला दाबल्यावरच इकोशाला ऐकते, आणि तुमचा आवाज साठवत नाही. आवाज इकोशालाच्या सर्व्हरमार्फत बोलण्याचे अक्षरांत रूपांतर करणाऱ्या सेवेकडे जातो. त्यासोबत तुमचे नाव पाठवले जात नाही. आवाज वापरणे बंधनकारक नाही.', 'इकोशाला तभी सुनता है जब तुम बोलो दबाते हो, और तुम्हारी आवाज़ नहीं रखता। आवाज़ इकोशाला के सर्वर से होकर बोली को अक्षरों में बदलने वाली सेवा को जाती है। उसके साथ तुम्हारा नाम नहीं भेजा जाता। आवाज़ का इस्तेमाल ज़रूरी नहीं है।'),
   agree: L('Allow and speak', 'परवानगी द्या आणि बोला', 'अनुमति दो और बोलो'),
 }
 
@@ -43,26 +49,37 @@ export function AssistBar() {
   const openHelp = useCallback(() => setHelp(true), [])
   const run = useCommandRunner(openHelp)
   const listening = status === 'listening'
+  const signedIn = useStore(sessionStore) !== null
+  const online = useOnline()
+  const { hearing } = useConfig()
+  const ear = earFor(hearing && signedIn && online)
+  const micText = t(ear === 'service' ? S.micService : S.mic)
 
   const startListening = () => {
     // A short tone marks the start, so nothing spoken gets into the microphone.
     audio.play({ channel: 'explain', chunks: [{ hz: [660, 990], ms: 160 }], onDone: () => {
       audio.setListening(true)
       try {
-        listen(language, (result) => {
+        listen(ear!, language, (result) => {
           audio.setListening(false)
-          if ('heard' in result) run(result.heard)
-          else say('feedback', t(S[result.failed]))
+          // Words meant for a text box go there. Everything else is an answer or a command.
+          const receiver = takeReceiver()
+          if ('failed' in result) say('feedback', t(S[result.failed]))
+          else if (receiver) receiver(result.heard)
+          else run(result.heard)
         })
       } catch { audio.setListening(false); say('feedback', t(S.denied)) }
     } })
   }
   const speak = () => {
-    if (listening) { stopListening(); audio.setListening(false) } else if (micNoticeSeen) startListening()
-    else { setNotice(true); say('explain', `${t(S.micTitle)}. ${t(S.mic)}`) }
+    if (listening) finishListening()
+    else if (micNoticeSeen) startListening()
+    else { setNotice(true); say('explain', `${t(S.micTitle)}. ${micText}`) }
   }
+  const dictate = useEffectEvent(() => { if (!listening) speak() })
+  useEffect(() => dictation.subscribe(() => dictate()), [])
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { stopListening(); audio.stop() } }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { takeReceiver(); stopListening(); audio.stop() } }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [])
@@ -78,17 +95,17 @@ export function AssistBar() {
         <div data-direct className="flex gap-1">
           <BarButton icon={RotateCcw} label={t(C.repeat)} onClick={() => (audio.hasLast() ? audio.repeat() : speakPage())} />
           {status === 'paused' ? <BarButton data-wakes icon={Play} label={t(C.resume)} onClick={audio.resume} /> : <BarButton data-wakes icon={Pause} label={t(C.pause)} disabled={status !== 'speaking'} onClick={audio.pause} />}
-          <BarButton icon={Square} label={t(C.stop)} onClick={() => { stopListening(); audio.stop() }} />
+          <BarButton icon={Square} label={t(C.stop)} onClick={() => { takeReceiver(); stopListening(); audio.stop() }} />
           <BarButton icon={CircleHelp} label={t(C.help)} onClick={openHelp} />
-          {canListen && <BarButton icon={listening ? MicOff : Mic} label={t(S.speak)} name={listening ? t(S.endLong) : t(S.speakLong)} pressed={listening} onClick={speak} />}
+          {ear && <BarButton icon={listening ? MicOff : Mic} label={t(S.speak)} name={listening ? t(S.endLong) : t(S.speakLong)} pressed={listening} onClick={speak} />}
         </div>
       </div>
       {help && <HelpDialog onClose={() => setHelp(false)} onCommand={run} />}
       {notice && (
-        <Dialog title={t(S.micTitle)} onClose={() => { audio.stop(); setNotice(false) }}>
-          <p className="mb-6">{t(S.mic)}</p>
+        <Dialog title={t(S.micTitle)} onClose={() => { takeReceiver(); audio.stop(); setNotice(false) }}>
+          <p className="mb-6">{micText}</p>
           <div className="flex flex-wrap justify-end gap-3">
-            <Button onClick={() => { audio.stop(); setNotice(false) }}>{t(C.cancel)}</Button>
+            <Button onClick={() => { takeReceiver(); audio.stop(); setNotice(false) }}>{t(C.cancel)}</Button>
             <Button variant="primary" onClick={() => { changeSettings({ micNoticeSeen: true }); setNotice(false); startListening() }}>{t(S.agree)}</Button>
           </div>
         </Dialog>

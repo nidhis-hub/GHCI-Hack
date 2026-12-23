@@ -14,8 +14,12 @@ const offlineShell = (): Plugin => ({
   },
 })
 
+// The browser talks only to this address. Vite passes API calls on to EchoShala's server.
+const proxy = { '/api': process.env.ECHOSHALA_SERVER ?? 'http://localhost:8787' }
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), offlineShell()],
-  server: { port: 5174, strictPort: true },
-  preview: { port: 4174, strictPort: true },
+  // Shared rules are read from the Teacher Portal's folder beside this one.
+  server: { port: 5174, strictPort: true, proxy, fs: { allow: ['..'] } },
+  preview: { port: 4174, strictPort: true, proxy },
 })

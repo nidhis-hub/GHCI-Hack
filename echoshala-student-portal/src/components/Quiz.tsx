@@ -4,13 +4,14 @@ import { Link } from 'react-router-dom'
 import { say } from '../audio/index.ts'
 import { L, type Concept, type Question } from '../content/types.ts'
 import { useT } from '../i18n/index.ts'
-import { missingFor } from '../learning/insights.ts'
-import type { Attempt } from '../learning/model.ts'
+import { missingFor, tested } from '../learning/insights.ts'
 import { getRecord, learn } from '../learning/record.ts'
 import { vibrate } from '../services/haptics.ts'
+import { matchOption, rescueReason, type AnswerContext } from '../shared.ts'
 import { useSettings } from '../state/settings.ts'
 import { useGuideLayer } from '../voice/guide.ts'
 import { Button } from './ui/Button.tsx'
+import { Words } from './ui/bits.tsx'
 import { buttonStyles } from './ui/buttonStyles.ts'
 
 const S = {
@@ -19,7 +20,8 @@ const S = {
   right: L('Correct.', 'बरोबर.', 'सही।'), wrong: L('Not quite.', 'अजून बरोबर नाही.', 'अभी सही नहीं।'),
   retry: L('Think again and choose another option.', 'पुन्हा विचार करा आणि दुसरा पर्याय निवडा.', 'फिर सोचो और दूसरा विकल्प चुनो।'),
   retryKnown: L('Now choose the right option.', 'आता योग्य पर्याय निवडा.', 'अब सही विकल्प चुनो।'),
-  a1: L('Choose an answer: press a button, press its number, or say its number.', 'उत्तर निवडा: बटण दाबा, आकडा दाबा किंवा आकडा बोला.', 'उत्तर चुनो: बटन दबाओ, संख्या दबाओ या संख्या बोलो।'),
+  a1: L('Choose an answer: press a button, press its number, or say its number or the answer. There is no time limit.', 'उत्तर निवडा: बटण दाबा, आकडा दाबा, किंवा आकडा किंवा उत्तर बोला. वेळेची मर्यादा नाही.', 'उत्तर चुनो: बटन दबाओ, संख्या दबाओ, या संख्या या उत्तर बोलो। समय की सीमा नहीं है।'),
+  unsure: L('I am not sure which answer you mean. Say its number again, or press a button.', 'तुम्हाला कोणते उत्तर म्हणायचे आहे ते नीट कळले नाही. त्याचा आकडा पुन्हा बोला किंवा बटण दाबा.', 'तुम कौन सा उत्तर कहना चाहते हो, यह साफ़ नहीं हुआ। उसकी संख्या फिर बोलो या बटन दबाओ।'),
   a2: L('Hear the question again.', 'प्रश्न पुन्हा ऐका.', 'प्रश्न फिर सुनो।'),
   rests: L('This question rests on an earlier idea: {x}. Concept Rescue can explain it, and then bring you back to this question.', 'हा प्रश्न आधीच्या कल्पनेवर अवलंबून आहे: {x}. कॉन्सेप्ट रेस्क्यू ती समजावेल आणि मग तुम्हाला याच प्रश्नावर परत आणेल.', 'यह प्रश्न पहले की एक बात पर टिका है: {x}। कॉन्सेप्ट रेस्क्यू उसे समझाएगा और फिर तुम्हें इसी प्रश्न पर वापस लाएगा।'),
   rescue: L('Get help with: {x}', 'यासाठी मदत घ्या: {x}', 'इसमें मदद लो: {x}'),
@@ -27,12 +29,11 @@ const S = {
 
 interface Props {
   questions: Question[]
-  lessonId: string
-  context: Attempt['context']
+  context: AnswerContext | 'activity'
   index: number
   onIndex: (index: number) => void
   onPassed?: (question: Question) => void
-  onAnswer?: (question: Question, correct: boolean) => void
+  onAnswer?: (question: Question, correct: boolean, choice: number) => void
   onFinish: () => void
   /** One try each, with no help: used to find out what is known. */
   oneTry?: boolean
@@ -46,7 +47,7 @@ export function Quiz(props: Props) {
   return q ? <Ask key={q.id} {...props} q={q} /> : null
 }
 
-function Ask({ q, questions, lessonId, context, index, onIndex, onPassed, onAnswer, onFinish, oneTry, returnTo }: Props & { q: Question }) {
+function Ask({ q, questions, context, index, onIndex, onPassed, onAnswer, onFinish, oneTry, returnTo }: Props & { q: Question }) {
   const t = useT()
   const { mode } = useSettings()
   const [picked, setPicked] = useState<number | null>(null)
@@ -65,15 +66,15 @@ function Ask({ q, questions, lessonId, context, index, onIndex, onPassed, onAnsw
   const result = picked === null ? '' : right ? `${t(S.right)} ${t(q.explain)}` : oneTry ? `${t(S.wrong)} ${t(q.explain)}` : `${t(S.wrong)} ${explained ? `${t(q.explain)} ${t(S.retryKnown)}` : t(S.retry)}`
   const helpText = help.length ? t(S.rests, { x: help.map((c) => t(c.name)).join(', ') }) : ''
 
-  function choose(i: number) {
+  function choose(i: number, via: 'button' | 'voice' = 'button') {
     if (done || i >= q.options.length) return
     const correct = i === q.answer
     // Once the answer has been explained, choosing it no longer shows what the student knows.
-    if (!explained) { learn.attempt({ questionId: q.id, conceptId: q.conceptId, lessonId, correct, context }); onAnswer?.(q, correct) }
+    if (!explained) { if (context !== 'activity') learn.answer(q, i, context, via); onAnswer?.(q, correct, i) }
     if (correct) onPassed?.(q)
     vibrate(correct ? 'double' : 'long')
     const missed = correct ? misses : misses + 1
-    const rescue = correct || oneTry || !returnTo ? [] : missingFor(q.conceptId, getRecord())
+    const rescue = correct || oneTry || !returnTo || !rescueReason(tested(getRecord(), q.conceptId)) ? [] : missingFor(q.conceptId, getRecord())
     setPicked(i)
     setMisses(missed)
     setHelp(rescue)
@@ -85,7 +86,8 @@ function Ask({ q, questions, lessonId, context, index, onIndex, onPassed, onAnsw
     requestAnimationFrame(() => box.current?.focus())
   }
   const advance = () => (index + 1 < questions.length ? onIndex(index + 1) : onFinish())
-  useGuideLayer({ actions: [t(S.a1), t(S.a2)], commands: { one: () => choose(0), two: () => choose(1), three: () => choose(2), four: () => choose(3), repeat: hear, ...(done ? { next: advance } : {}) } })
+  useGuideLayer({ actions: [t(S.a1), t(S.a2)], commands: { repeat: hear, ...(done ? { next: advance } : {}) }, unsure: done ? undefined : t(S.unsure),
+    hear: (sentence) => { const i = done ? null : matchOption(sentence, q.options.map((o) => t(o))); if (i !== null) choose(i, 'voice'); return i !== null } })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (/^[1-4]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target as Element).closest('input, textarea, dialog')) choose(Number(e.key) - 1) }
     document.addEventListener('keydown', onKey)
@@ -95,7 +97,7 @@ function Ask({ q, questions, lessonId, context, index, onIndex, onPassed, onAnsw
   return (
     <div className="panel p-5 sm:p-7">
       <p className="font-medium text-muted">{t(S.count, { n: index + 1, all: questions.length })}</p>
-      <h3 className="mt-1 mb-4 text-xl sm:text-2xl">{t(q.question)}</h3>
+      <h3 className="mt-1 mb-4 text-xl sm:text-2xl"><Words>{t(q.question)}</Words></h3>
       <Button onClick={hear} className="mb-5"><Volume2 aria-hidden className="size-5" />{t(S.hear)}</Button>
       <ol className="space-y-3">
         {q.options.map((o, i) => {
@@ -104,7 +106,7 @@ function Ask({ q, questions, lessonId, context, index, onIndex, onPassed, onAnsw
             <li key={i}>
               <button type="button" aria-disabled={done || undefined} onClick={() => choose(i)} className={`flex min-h-14 w-full items-center gap-4 rounded-xl border-2 px-4 py-3 text-left ${mark}`}>
                 <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-sky font-semibold text-heading">{i + 1}</span>
-                <span className="sr-only">{t(S.option, { n: i + 1 })}: </span><span className="flex-1">{t(o)}</span>
+                <span className="sr-only">{t(S.option, { n: i + 1 })}: </span><span className="flex-1"><Words>{t(o)}</Words></span>
                 {picked === i && (i === q.answer ? <CircleCheck aria-hidden className="size-6 text-good" /> : <CircleX aria-hidden className="size-6 text-bad" />)}
               </button>
             </li>

@@ -22,8 +22,10 @@ export function useCommandRunner(openHelp: () => void) {
   const t = useT()
   const go = useNavigate()
   return useCallback((sentence: string): boolean => {
+    const guide = getGuide()
+    if (guide.hear(sentence)) return true
     const command = parseCommand(sentence)
-    const own = command && getGuide().commands[command]
+    const own = command && guide.commands[command]
     if (own) { own(); return true }
     const signedIn = sessionStore.get() !== null
     switch (command) {
@@ -44,7 +46,7 @@ export function useCommandRunner(openHelp: () => void) {
       void go(last ? `/lesson/${last.id}` : '/learn')
       return true
     }
-    say('feedback', t(S.unknown, { x: sentence }))
+    say('feedback', guide.unsure ?? t(S.unknown, { x: sentence }))
     return false
   }, [go, openHelp, t])
 }

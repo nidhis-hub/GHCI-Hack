@@ -21,13 +21,13 @@ Turn the screen reader on before opening the site.
 | Step | It passes if |
 |---|---|
 | 1. Choose a language, then "I use TalkBack, VoiceOver…" | Both choices can be made without sight. EchoShala may speak on these first two screens only. |
-| 2. Sign in with a wrong PIN, then the right one (ES-01, 1234) | The error is read once and says how to fix it |
+| 2. Sign in with a wrong PIN, then the right one (ES-01, 1234 on the local test database) | The error is read once and says how to fix it |
 | 3. Reach the Dashboard | The heading and introduction are read once. Two voices never talk together. |
-| 4. Open Sensory Learning, Science, Laws of Motion, then the bus graph | Each page's name is read on arrival |
+| 4. Open Sensory Learning, Science, Motion, then the bus graph | Each page's name is read on arrival |
 | 5. Play the lesson. Pause, resume and stop it. | The lesson stops at once |
 | 6. In Explore, hear the whole graph | The rise, flat part and steep rise can be told apart |
-| 7. In Check yourself, answer question 2 wrongly | The result is read, and Concept Rescue is offered |
-| 8. Finish Concept Rescue and return | The same question 2 is waiting |
+| 7. In Check yourself, answer the question about velocity wrongly twice | The result is read, and Concept Rescue is offered |
+| 8. Finish Concept Rescue and return | The same question is waiting |
 | 9. Open the heart or hand pump diagram and use Next part | Every part can be reached without finger exploring |
 | 10. Open My Learning Twin and hear the summary | It matches what the student did |
 | 11. Save a lesson, turn on airplane mode, and open it | The saved lesson opens. An unsaved one explains why it cannot. |

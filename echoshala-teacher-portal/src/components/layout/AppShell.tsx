@@ -1,4 +1,4 @@
-import { LayoutDashboard, LogOut, Map, Menu, MessageCircleQuestion, ShieldCheck, SlidersHorizontal, UserRound, Users, X, type LucideIcon } from 'lucide-react'
+import { ClipboardList, LayoutDashboard, LogOut, Map, Menu, MessageCircleQuestion, ShieldCheck, SlidersHorizontal, UserRound, Users, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useWords } from '../../hooks/language.ts'
@@ -15,6 +15,7 @@ const links: NavItem[] = [
   ['/', 'nav.dashboard', LayoutDashboard],
   ['/echomaps', 'nav.echomaps', Map],
   ['/students', 'nav.students', Users],
+  ['/assignments', 'nav.assignments', ClipboardList],
   ['/questions', 'nav.questions', MessageCircleQuestion],
   ['/profile', 'nav.profile', UserRound],
 ]
@@ -42,7 +43,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         <p id={headingId} className="mt-6 mb-1 px-3 text-sm font-medium text-muted">{t('nav.settings')}</p>
         <ul aria-labelledby={headingId} className="space-y-1">{settingsLinks.map(item)}</ul>
       </nav>
-      <button type="button" onClick={() => api.post('/logout').finally(() => setTeacher(null))} className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 font-medium text-muted hover:bg-sky">
+      <button type="button" onClick={() => api.post('/auth/logout').finally(() => setTeacher(null))} className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 font-medium text-muted hover:bg-sky">
         <LogOut aria-hidden className="size-5" />
         {t('nav.signOut')}
       </button>

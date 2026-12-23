@@ -1,5 +1,6 @@
 // Lightweight preferences, kept in localStorage on this device.
 import type { Language } from '../content/types.ts'
+import type { StudentMe, StudentPreferences } from '../shared.ts'
 import { createStore, useStore } from './createStore.ts'
 
 /** reader: TalkBack or VoiceOver speaks. voice: EchoShala speaks and taps are announced first. visual: normal taps. */
@@ -33,6 +34,14 @@ export const settingsStore = createStore<Settings>({ ...DEFAULTS, ...load(KEY) }
 export const useSettings = () => useStore(settingsStore)
 export const changeSettings = (changes: Partial<Settings>) => settingsStore.set((s) => ({ ...s, ...changes }))
 
+/** Settings that follow the student to another device. Voices and the microphone notice belong to this one. */
+const SHARED = ['mode', 'guidance', 'speakFocus', 'guidanceRate', 'lessonRate', 'detail', 'haptics', 'theme', 'textSize', 'reduceMotion'] as const satisfies (keyof StudentPreferences)[]
+export const sharedSettings = (s = settingsStore.get()): { language: Language; preferences: StudentPreferences } =>
+  ({ language: s.language, preferences: Object.fromEntries(SHARED.flatMap((k) => (s[k] === null ? [] : [[k, s[k]]]))) })
+
 const SESSION = 'echoshala-student-session'
-/** The signed-in demonstration student. There is no real account behind it. */
-export const sessionStore = createStore<string | null>(load(SESSION), save(SESSION))
+const saved = load(SESSION) as StudentMe | null
+/** Who is signed in on this device, kept so that saved lessons open without the internet. The session itself is a cookie. */
+export const sessionStore = createStore<StudentMe | null>(saved?.id && saved.code ? saved : null, save(SESSION))
+/** The student ID of someone whose session ended by itself, so the sign-in page can say so. */
+export const expiredStore = createStore<string | null>(null)

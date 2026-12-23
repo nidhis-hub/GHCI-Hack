@@ -1,6 +1,10 @@
 // The EchoMap format. This is the single definition used by the AI pipeline,
 // the server and the portal. Future student surfaces should import it too.
 import { z } from 'zod'
+import { LANGUAGES } from './portal.ts'
+
+/** Raise this when the shape of the content changes. It is stored with every version. */
+export const SCHEMA_VERSION = 2
 
 export const SECTION_KEYS = [
   'concepts',
@@ -34,11 +38,16 @@ const explanation = z.object({
   example: z.string().describe('An everyday example from village life, or a very short story'),
 })
 
+export const RELATIONSHIP_KINDS = ['structural', 'functional', 'dependency', 'cause'] as const
+
 export const relationshipSchema = z.object({
   id,
   from: z.string().describe('Name of the first concept or part'),
   relation: z.string().describe('e.g. prevents backflow into'),
   to: z.string().describe('Name of the second concept or part'),
+  kind: z.enum(RELATIONSHIP_KINDS).describe('structural: how parts are joined. functional: what one does to the other. dependency: one needs the other. cause: one makes the other happen'),
+  direction: z.enum(['one-way', 'two-way']).describe('one-way: from acts on to. two-way: each acts on the other'),
+  description: z.string().describe('The relationship as one simple sentence. Empty if the passage says nothing more'),
   sourceQuote,
 })
 
@@ -65,6 +74,7 @@ export const diagramPartSchema = z.object({
     .object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() })
     .describe('Simplified touch region as percentages (0 to 100) of the diagram'),
   vibration: z.enum(['short', 'double', 'long']),
+  order: z.number().int().describe('Place in guided exploration, starting at 1. Each part has its own number'),
   sourceQuote,
 })
 
@@ -167,45 +177,97 @@ export const referenceSchema = z.object({
 })
 export type Reference = z.infer<typeof referenceSchema>
 
+/** English is always kept, because students learn the English key terms. */
+export const mapLanguagesSchema = z.array(z.enum(LANGUAGES)).refine((l) => l.includes('en') && new Set(l).size === l.length)
+
 export const STATUSES = ['Pending', 'In Review', 'Needs Revision', 'Approved', 'Rejected'] as const
 export type MapStatus = (typeof STATUSES)[number]
 
-export interface Flag {
-  id: string
-  section: SectionKey
-  itemId: string
-  itemName: string
-  kind: 'unsupported' | 'missing' | 'inconsistent' | 'doubtful'
-  message: string
-  origin: 'rule' | 'ai'
-  dismissed: { by: string; at: string } | null
-}
+const when = z.string().describe('ISO 8601 date and time')
 
-export interface SectionReview {
-  state: 'unreviewed' | 'verified' | 'changes'
-  comment: string
-  by: string | null
-  at: string | null
-}
+export const flagSchema = z.object({
+  id: z.string(),
+  section: z.enum(SECTION_KEYS),
+  itemId: z.string(),
+  itemName: z.string(),
+  kind: z.enum(['unsupported', 'missing', 'inconsistent', 'doubtful']),
+  message: z.string(),
+  origin: z.enum(['rule', 'ai']),
+  dismissed: z.object({ by: z.string(), at: when }).nullable(),
+})
+export type Flag = z.infer<typeof flagSchema>
 
-export interface MapVersion {
-  version: number
-  status: MapStatus
-  reference: Reference
-  passage: string
-  content: EchoMapContent
-  flags: Flag[]
-  reviews: Record<SectionKey, SectionReview>
-  generator: { provider: string; model: string; mode: 'live' | 'sample' }
-  generatedAt: string
-  updatedAt: string
-  verifiedBy: string | null
-  approvedAt: string | null
-  rejectionReason: string | null
-}
+export const sectionReviewSchema = z.object({
+  state: z.enum(['unreviewed', 'verified', 'changes']),
+  comment: z.string(),
+  by: z.string().nullable(),
+  at: when.nullable(),
+})
+export type SectionReview = z.infer<typeof sectionReviewSchema>
 
-export interface EchoMap {
-  id: string
-  synthetic: boolean
-  versions: MapVersion[]
-}
+/** manual: a teacher started from an empty draft. */
+export const MODES = ['live', 'sample', 'manual'] as const
+
+export const mapVersionSchema = z.object({
+  version: z.number().int(),
+  schemaVersion: z.number().int(),
+  status: z.enum(STATUSES),
+  reference: referenceSchema,
+  passage: z.string(),
+  languages: z.array(z.enum(LANGUAGES)).describe('The languages this lesson must be written in'),
+  content: contentSchema,
+  flags: z.array(flagSchema),
+  reviews: z.record(z.enum(SECTION_KEYS), sectionReviewSchema),
+  generator: z.object({ provider: z.string(), model: z.string(), mode: z.enum(MODES), checker: z.string().optional() }),
+  generatedAt: when,
+  updatedAt: when,
+  submittedBy: z.string().nullable(),
+  submittedAt: when.nullable(),
+  verifiedBy: z.string().nullable(),
+  approvedAt: when.nullable(),
+  rejectionReason: z.string().nullable(),
+})
+export type MapVersion = z.infer<typeof mapVersionSchema>
+
+export const echoMapSchema = z.object({ id: z.string(), synthetic: z.boolean(), versions: z.array(mapVersionSchema) })
+export type EchoMap = z.infer<typeof echoMapSchema>
+
+/** What a verification report looks at, in the order shown. */
+export const CHECKS = ['schema', 'sources', 'missing', 'values', 'diagrams', 'equations', 'graphs', 'prerequisites', 'translations', 'mistakes', 'reference', 'ai'] as const
+export const reportSchema = z.object({
+  id: z.string(),
+  version: z.number().int(),
+  at: when,
+  by: z.string(),
+  aiStatus: z.enum(['checked', 'not set up', 'failed']),
+  checker: z.string().nullable(),
+  checks: z.array(z.object({ key: z.enum(CHECKS), result: z.enum(['passed', 'attention', 'not needed', 'not checked']), count: z.number().int().describe('How many problems were found') })),
+  flags: z.number().int().describe('Flags open when this report was made'),
+  current: z.boolean().describe('False if the EchoMap has changed since'),
+})
+export type VerificationReport = z.infer<typeof reportSchema>
+
+/** One changed field. For an added or removed item, field is empty and the whole item is given. */
+export const contentChangeSchema = z.object({
+  section: z.enum(SECTION_KEYS),
+  itemId: z.string(),
+  itemName: z.string(),
+  change: z.enum(['added', 'changed', 'removed']),
+  field: z.string(),
+  before: z.unknown(),
+  after: z.unknown(),
+})
+export type ContentChange = z.infer<typeof contentChangeSchema>
+export const editSchema = contentChangeSchema.extend({ id: z.string(), version: z.number().int(), by: z.string(), origin: z.enum(['teacher', 'ai']), at: when })
+export type Edit = z.infer<typeof editSchema>
+
+export const decisionSchema = z.object({
+  id: z.string(),
+  version: z.number().int(),
+  decision: z.enum(['Submitted', 'Approved', 'Rejected', 'Changes requested']),
+  sections: z.array(z.object({ section: z.enum(SECTION_KEYS), comment: z.string() })),
+  reason: z.string(),
+  by: z.string(),
+  at: when,
+})
+export type Decision = z.infer<typeof decisionSchema>

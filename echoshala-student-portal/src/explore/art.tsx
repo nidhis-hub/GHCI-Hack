@@ -1,7 +1,8 @@
 // Simplified pictures. Each part's shape is also its touch region.
 import type { ReactNode } from 'react'
+import type { ArtKey, DiagramPart } from '../content/types.ts'
 
-const shapes: Record<'heart' | 'pump', { box: string; back: ReactNode; parts: Record<string, ReactNode> }> = {
+const shapes: Record<ArtKey, { box: string; back: ReactNode; parts: Record<string, ReactNode> }> = {
   heart: {
     box: '0 0 400 380',
     back: (
@@ -37,12 +38,24 @@ const shapes: Record<'heart' | 'pump', { box: string; back: ReactNode; parts: Re
     },
   },
 }
-export function Art({ art, current }: { art: 'heart' | 'pump'; current: string | null }) {
+const look = (on: boolean) => `cursor-pointer stroke-heading transition-colors ${on ? 'fill-cyan' : 'fill-sky'}`
+/** A drawing if there is one. Otherwise the touch regions the teacher approved, with their names. */
+export function Art({ art, parts: list, current }: { art: ArtKey | null; parts: DiagramPart[]; current: string | null }) {
+  if (!art) return (
+    <svg viewBox="0 0 400 400" aria-hidden className="mx-auto block max-h-[26rem] w-full max-w-md select-none">
+      {list.map(({ id, name, region: r }) => (
+        <g key={id} data-part={id}>
+          <rect x={r.x * 4} y={r.y * 4} width={r.width * 4} height={r.height * 4} rx="14" strokeWidth="4" className={look(current === id)} />
+          <text x={(r.x + r.width / 2) * 4} y={(r.y + r.height / 2) * 4 + 5} textAnchor="middle" className="pointer-events-none fill-ink text-[15px] font-medium">{name.en}</text>
+        </g>
+      ))}
+    </svg>
+  )
   const { box, back, parts } = shapes[art]
   return (
     <svg viewBox={box} aria-hidden className="mx-auto block max-h-[26rem] w-full max-w-md select-none">
       {back}
-      {Object.entries(parts).map(([id, shape]) => <g key={id} data-part={id} strokeWidth="4" className={`cursor-pointer stroke-heading transition-colors ${current === id ? 'fill-cyan' : 'fill-sky'}`}>{shape}</g>)}
+      {list.map(({ id, shape }) => <g key={id} data-part={id} strokeWidth="4" className={look(current === id)}>{parts[shape!]}</g>)}
     </svg>
   )
 }
