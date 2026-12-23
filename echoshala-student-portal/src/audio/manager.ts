@@ -1,9 +1,11 @@
 // The one place that makes sound. Speech and graph tones share a single slot,
 // so two sources can never play at once.
 import type { Language } from '../content/types.ts'
+import type { Recording } from '../services/recordings.ts'
 
-/** Tones glide through `hz`, spending `ms` on each step. One value is a steady note. */
-export type Chunk = { text: string; lang: Language } | { hz: number[]; ms: number; label?: string }
+/** `recording` is played instead of the device's voice when it can be.
+ * Tones glide through `hz`, spending `ms` on each step. One value is a steady note. */
+export type Chunk = { text: string; lang: Language; recording?: Recording } | { hz: number[]; ms: number; label?: string }
 /** guidance: the app helping. feedback: results. lesson and explain: what the student asked to hear. */
 export type Channel = 'guidance' | 'feedback' | 'explain' | 'lesson'
 export interface Job { channel: Channel; chunks: Chunk[]; key?: string; onDone?: () => void }

@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom'
 import { STATUSES } from '../../shared/echomap.ts'
 import type { Dashboard } from '../../shared/portal.ts'
+import { MapList } from '../components/echomap/MapList.tsx'
 import { StudentTable } from '../components/students/StudentTable.tsx'
-import { Badge } from '../components/ui/Badge.tsx'
 import { Empty, Loading, SampleNote } from '../components/ui/Feedback.tsx'
 import { FlowButton } from '../components/ui/FlowButton.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { Rich } from '../components/ui/Rich.tsx'
-import { useDates, useWords } from '../hooks/language.ts'
+import { useDates, useServerWords, useWords } from '../hooks/language.ts'
 import { useSession } from '../hooks/session.ts'
 import { useLive } from '../hooks/useLive.ts'
 import { useResource } from '../hooks/useResource.ts'
@@ -15,8 +15,9 @@ import { useResource } from '../hooks/useResource.ts'
 export function DashboardPage() {
   const { teacher } = useSession()
   const t = useWords()
-  const { date } = useDates()
-  const { data, error, reload } = useResource<Dashboard>('/dashboard')
+  const say = useServerWords()
+  const { time } = useDates()
+  const { data, error, reload } = useResource<Dashboard>('/teacher/dashboard')
   useLive(reload)
   if (!data) return <Loading error={error} onRetry={reload} />
   const { counts, students } = data
@@ -45,6 +46,12 @@ export function DashboardPage() {
             </li>
           ))}
         </ul>
+        <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2">
+          {([['teach.students', data.totals.students], ['dash.chapters', data.totals.chapters], ['dash.topics', data.totals.topics], ['dash.assignments', data.openAssignments]] as const).map(([label, n]) => (
+            <div key={label} className="flex items-baseline gap-2"><dt className="text-muted">{t(label)}</dt><dd className="text-xl font-semibold text-heading">{n}</dd></div>
+          ))}
+        </dl>
+        <div className="mt-2"><SampleNote>{t('dash.demo')}</SampleNote></div>
       </section>
 
       <div className="grid gap-10 lg:grid-cols-[1.35fr_1fr]">
@@ -57,16 +64,31 @@ export function DashboardPage() {
 
         <section aria-labelledby="recent-heading" className="min-w-0">
           <h2 id="recent-heading" className="mb-4 text-2xl">{t('dash.recent')}</h2>
-          <ul className="space-y-1">
-            {data.recent.map((m) => (
-              <li key={m.id}>
-                <Link to={`/echomaps/${m.id}`} className="block rounded-xl px-4 py-3 hover:bg-sky">
-                  <span lang="en" className="mb-1.5 block font-medium text-heading">{m.reference.topic}</span>
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1"><Badge status={m.status} /><span className="text-sm text-muted">{date(m.updatedAt)}{m.openFlags > 0 && `, ${t('count.flags', { n: m.openFlags })}`}</span></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <MapList maps={data.recent} />
+        </section>
+      </div>
+
+      <div className="grid gap-10 lg:grid-cols-3">
+        <section aria-labelledby="generated-heading" className="min-w-0">
+          <h2 id="generated-heading" className="mb-4 text-2xl">{t('dash.generated')}</h2>
+          <MapList maps={data.generated} by="generatedAt" />
+        </section>
+        <section aria-labelledby="approved-heading" className="min-w-0">
+          <h2 id="approved-heading" className="mb-4 text-2xl">{t('dash.approved')}</h2>
+          {data.approved.length === 0 ? <p className="text-muted">{t('dash.noApproved')}</p> : <MapList maps={data.approved} />}
+        </section>
+        <section aria-labelledby="activity-heading" className="min-w-0">
+          <h2 id="activity-heading" className="mb-4 text-2xl">{t('dash.activity')}</h2>
+          {data.activity.length === 0 ? <p className="text-muted">{t('activity.empty')}</p> : (
+            <ol className="space-y-3">
+              {data.activity.map((a) => (
+                <li key={a.id} className="border-l-2 border-control pl-4">
+                  <p className="font-medium">{say('action', a.action)}{a.topic && <>: <span lang="en">{a.topic}</span></>}{a.kind === 'students' && ` (${students.find((s) => s.id === a.target)?.alias ?? a.target})`}</p>
+                  <p className="text-sm text-muted">{a.by}, {time(a.at)}</p>
+                </li>
+              ))}
+            </ol>
+          )}
         </section>
       </div>
       </div>

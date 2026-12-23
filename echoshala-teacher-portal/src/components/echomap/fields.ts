@@ -36,8 +36,10 @@ const emptyWords = () => ({ short: '', detailed: '', example: '' })
 
 const relationships: ListSpec = {
   key: 'relationships', title: 'list.relationships', noun: 'noun.relationship', name: (r) => `${s(r.from)} ${s(r.relation)} ${s(r.to)}`.trim(),
-  fields: [{ path: 'from', label: 'field.from' }, { path: 'relation', label: 'field.relation' }, { path: 'to', label: 'field.to' }, source],
-  create: () => ({ from: '', relation: '', to: '', sourceQuote: '' }),
+  fields: [{ path: 'from', label: 'field.from' }, { path: 'relation', label: 'field.relation' }, { path: 'to', label: 'field.to' },
+    { path: 'kind', label: 'field.kind', kind: 'select', options: ['structural', 'functional', 'dependency', 'cause'] }, { path: 'direction', label: 'field.direction', kind: 'select', options: ['one-way', 'two-way'] },
+    { path: 'description', label: 'field.description', kind: 'area' }, source],
+  create: () => ({ from: '', relation: '', to: '', kind: 'functional', direction: 'one-way', description: '', sourceQuote: '' }),
 }
 
 export const SECTION_LISTS: Record<SectionKey, ListSpec[]> = {
@@ -63,9 +65,9 @@ export const SECTION_LISTS: Record<SectionKey, ListSpec[]> = {
         fields: [
           { path: 'label', label: 'field.label' }, { path: 'labelMr', label: 'field.labelMr', lang: 'mr' }, { path: 'function', label: 'field.function', kind: 'area' }, { path: 'position', label: 'field.position' },
           { path: 'region.x', label: 'field.left', kind: 'number' }, { path: 'region.y', label: 'field.top', kind: 'number' }, { path: 'region.width', label: 'field.width', kind: 'number' }, { path: 'region.height', label: 'field.height', kind: 'number' },
-          { path: 'vibration', label: 'field.vibration', kind: 'select', options: ['short', 'double', 'long'] }, source,
+          { path: 'vibration', label: 'field.vibration', kind: 'select', options: ['short', 'double', 'long'] }, { path: 'order', label: 'field.order', kind: 'number' }, source,
         ],
-        create: () => ({ label: '', labelMr: '', function: '', position: '', region: { x: 35, y: 35, width: 30, height: 30 }, vibration: 'short', sourceQuote: '' }),
+        create: () => ({ label: '', labelMr: '', function: '', position: '', region: { x: 35, y: 35, width: 30, height: 30 }, vibration: 'short', order: 0, sourceQuote: '' }),
       },
       relationships,
     ],

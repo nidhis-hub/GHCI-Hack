@@ -15,12 +15,15 @@ const fractions: Record<string, Record<Language, string>> = {
   '1/2': { en: 'one half', mr: 'एक द्वितीयांश, म्हणजे अर्धा', hi: 'एक बटा दो, यानी आधा' },
   '3/4': { en: 'three quarters', mr: 'तीन चतुर्थांश, म्हणजे पाऊण', hi: 'तीन बटा चार, यानी पौन' },
 }
+const TOKENS = /sqrt|\d+(?:\.\d+)?\/\d+(?![\d.])|\d+(?:\.\d+)?|[A-Za-z]+|\^-?\d+|[=+\-×*/()]/g
+/** False if the expression has a sign these rules do not know. It must then not be read by them. */
+export const canSpeakMath = (expression: string) => (expression.match(TOKENS) ?? []).join('') === expression.replace(/\s+/g, '')
 export function speakMath(expression: string, lang: Language): string {
   const w = words[lang]
   let rest = expression.trim()
   let unit = ''
   for (const u of Object.keys(units)) if (rest.endsWith(` ${u}`)) { unit = units[u][lang]; rest = rest.slice(0, -u.length).trim() }
-  const tokens = rest.match(/sqrt|\d+(?:\.\d+)?\/\d+(?![\d.])|\d+(?:\.\d+)?|[A-Za-z]+|\^-?\d+|[=+\-×*/()]/g) ?? []
+  const tokens = rest.match(TOKENS) ?? []
   const out = tokens.map((t) => {
     if (t in fractions) return fractions[t][lang]
     if (/^\d.*\//.test(t)) return t.replace('/', ` ${w.over} `)

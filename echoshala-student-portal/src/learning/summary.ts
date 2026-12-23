@@ -1,8 +1,8 @@
 import { L } from '../content/types.ts'
-import { topics } from '../content/catalogue.ts'
+import { getCatalogue } from '../content/catalogue.ts'
 import type { T } from '../i18n/index.ts'
 import { gaps, overall, recommend, strengths } from './insights.ts'
-import { statusOf, type LearningRecord } from './model.ts'
+import { statusOf, type LearningRecord } from '../shared.ts'
 
 const S = {
   overall: L('You have finished {n} percent of all lessons. {c} of {all} topics are complete.', 'तुम्ही सर्व धड्यांपैकी {n} टक्के पूर्ण केले आहेत. {all} पैकी {c} विषय पूर्ण आहेत.', 'तुमने सभी पाठों का {n} प्रतिशत पूरा किया है। {all} में से {c} विषय पूरे हैं।'),
@@ -12,6 +12,7 @@ const S = {
 }
 /** The same short summary wherever the student asks for progress. */
 export function progressSummary(r: LearningRecord, t: T): string {
+  const { topics } = getCatalogue()
   const names = (list: { concept: { name: Parameters<T>[0] } }[]) => list.map((x) => t(x.concept.name)).join(', ')
   const strong = strengths(r), weak = gaps(r), next = recommend(r)[0]
   return [

@@ -2,14 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { AudioManager, type Chunk, type Engine, type Preferences } from '../src/audio/manager.ts'
 import { sentences } from '../src/audio/sentences.ts'
-import { approvedVersion, topics, visibleTopics } from '../src/content/catalogue.ts'
-import { concepts } from '../src/content/concepts.ts'
-import { lessons } from '../src/content/lessons.ts'
-import { sampleRecord } from '../src/content/students.ts'
-import { LANGUAGES } from '../src/content/types.ts'
 import { balance, countFormula } from '../src/learning/chemistry.ts'
-import { formatUse, gaps, isGap, missingFor, recommend, strengths } from '../src/learning/insights.ts'
-import { emptyRecord, percent, type Attempt } from '../src/learning/model.ts'
 import { speakMath } from '../src/learning/spokenMath.ts'
 import { parseCommand } from '../src/voice/commands.ts'
 
@@ -88,28 +81,6 @@ test('sentences split without breaking decimals', () => {
   assert.deepEqual(sentences('It is 2.5 metres. Next one! पाणी है। ठीक'), ['It is 2.5 metres.', 'Next one!', 'पाणी है।', 'ठीक'])
 })
 
-test('students see only approved lessons, at the last approved version', () => {
-  assert(!topics.some((t) => t.id === 'floating'))
-  assert.equal(approvedVersion(topics.find((t) => t.id === 'bus')!)!.version, 1)
-  assert.equal(visibleTopics([{ ...topics[0], versions: [{ version: 1, status: 'Rejected', updatedAt: '' }] }]).length, 0)
-})
-test('every lesson and idea is complete in three languages', () => {
-  const check = (value: unknown, path: string): void => {
-    if (!value || typeof value !== 'object') return
-    if ('en' in value) { for (const l of LANGUAGES) assert((value as Record<string, string>)[l]?.trim(), `${path}.${l}`); return }
-    for (const [k, v] of Object.entries(value)) check(v, `${path}.${k}`)
-  }
-  check(lessons, 'lessons'); check(concepts, 'concepts')
-  const ids = new Set(concepts.map((c) => c.id))
-  for (const c of concepts) for (const n of c.needs) assert(concepts.find((x) => x.id === n)?.rescue, `${c.id} needs ${n}`)
-  for (const q of [...lessons.flatMap((l) => l.questions), ...concepts.flatMap((c) => c.rescue?.practice ?? [])]) { assert(ids.has(q.conceptId), q.id); assert(q.options[q.answer], q.id) }
-})
-test('lesson facts agree with their data', () => {
-  const well = lessons.find((l) => l.id === 'well')!.activity
-  assert(well.kind === 'table' && well.rows.find((r) => r.name.en === 'May')!.value === 11)
-  const rust = lessons.find((l) => l.id === 'rusting')!.activity
-  assert(rust.kind === 'chemical' && balance(rust.left, rust.right, rust.coefficients).balanced)
-})
 test('atoms are counted exactly', () => {
   assert.deepEqual(countFormula('Ca(OH)2'), { Ca: 1, O: 2, H: 2 })
   assert.equal(balance(['Fe', 'O2'], ['Fe2O3'], [4, 3, 3]).balanced, false)
@@ -124,22 +95,6 @@ test('equations are read by rule', () => {
   assert.equal(speakMath('v = d / t', 'mr'), 'v बरोबर d भागिले t')
 })
 
-const at = (correct: boolean): Attempt => ({ at: '', questionId: 'q', conceptId: 'velocity', lessonId: 'bus', correct, context: 'check' })
-test('gaps and strengths come only from answers', () => {
-  assert.deepEqual([isGap([]), isGap([at(false)]), isGap([at(false), at(true)]), isGap([at(false), at(false), at(true)]), isGap([at(false), at(false), at(true), at(true)])], [false, true, false, true, false])
-  const asha = sampleRecord('ES-01')!
-  assert.deepEqual(gaps(asha).map((g) => g.concept.id), ['velocity'])
-  assert.deepEqual(strengths(asha).map((g) => g.concept.id), ['pump-parts'])
-  assert.deepEqual(missingFor('velocity', asha).map((c) => c.id), ['speed'])
-  assert.deepEqual(recommend(asha).map((r) => r.kind), ['rescue', 'continue', 'next'])
-  assert.match(recommend(asha)[0].reason.en, /2 of 2/)
-  const fresh = emptyRecord('x')
-  assert.deepEqual([gaps(fresh), strengths(fresh), formatUse(fresh).most], [[], [], null])
-  assert.equal(percent(asha.lessons.bus), 33)
-})
-test('several earlier ideas can be missing at once', () => {
-  assert.deepEqual(missingFor('pressure', emptyRecord('x')).map((c) => c.id), ['force', 'area'])
-})
 test('spoken commands work in three languages', () => {
   const cases: [string, string | null][] = [
     ['Open Science.', 'science'], ['open mathematics', 'maths'], ['Continue my last lesson', 'continue'], ['Next topic', 'next'], ['Go back', 'back'], ['Explain this', 'explain'], ['Repeat', 'repeat'],

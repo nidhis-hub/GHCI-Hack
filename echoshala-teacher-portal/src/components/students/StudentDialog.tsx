@@ -25,7 +25,7 @@ export function StudentDialog({ student, onSaved, onClose }: { student: Student;
     setBusy(true)
     setError(null)
     try {
-      await api.patch(`/students/${student.id}`, { alias, grade: grade || null, language, accessibility: profile })
+      await api.patch(`/teacher/students/${student.id}`, { alias, grade: grade || null, language, accessibility: profile })
       notify('student.saved')
       onSaved()
       onClose()

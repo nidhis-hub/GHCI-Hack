@@ -9,6 +9,7 @@ import { showTheme, useSystemDark } from './hooks/theme.ts'
 import type { Key } from './i18n/en.ts'
 import type { Vars } from './i18n/translate.ts'
 import { api, ApiError, messageOf } from './lib/api.ts'
+import { AssignmentsPage } from './pages/AssignmentsPage.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { LibraryPage } from './pages/LibraryPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
@@ -17,6 +18,7 @@ import { GeneralSettingsPage } from './pages/GeneralSettingsPage.tsx'
 import { PrivacySettingsPage } from './pages/PrivacySettingsPage.tsx'
 import { ProfilePage } from './pages/ProfilePage.tsx'
 import { QuestionsPage } from './pages/QuestionsPage.tsx'
+import { ResetPasswordPage } from './pages/ResetPasswordPage.tsx'
 import { ReviewPage } from './pages/ReviewPage.tsx'
 import { StudentPage } from './pages/StudentPage.tsx'
 import { StudentsPage } from './pages/StudentsPage.tsx'
@@ -31,6 +33,7 @@ const router = createBrowserRouter([
       { path: '/echomaps/:id', element: <ReviewPage /> },
       { path: '/students', element: <StudentsPage /> },
       { path: '/students/:id', element: <StudentPage /> },
+      { path: '/assignments', element: <AssignmentsPage /> },
       { path: '/questions', element: <QuestionsPage /> },
       { path: '/profile', element: <ProfilePage /> },
       { path: '/settings', element: <Navigate to="/settings/general" replace /> },
@@ -49,7 +52,7 @@ export default function App() {
   const t = useWords()
 
   const start = useCallback(() => {
-    const me = api.get<Teacher>('/me').catch((e: unknown) => {
+    const me = api.get<Teacher>('/auth/me').catch((e: unknown) => {
       if (e instanceof ApiError && e.status === 401) return null
       throw e
     })
@@ -98,6 +101,7 @@ export default function App() {
 
   const session = useMemo(() => (teacher && config ? { teacher, config, setTeacher, notify } : null), [teacher, config, notify])
 
+  if (location.pathname === '/reset-password') return <ResetPasswordPage />
   if (error) return <main className="mx-auto max-w-xl p-8"><ErrorNote message={error} onRetry={start} /></main>
   if (!config) return <p role="status" className="p-8 text-muted">{t('common.loading')}</p>
   if (!session) return <LoginPage config={config} onSignIn={setTeacher} />

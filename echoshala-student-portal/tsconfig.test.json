@@ -1,0 +1,6 @@
+{
+  // The tests run against the real server in the Teacher Portal's folder, so they need its packages. The build does not.
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": { "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo", "lib": ["ES2023", "DOM"], "jsx": "react-jsx", "module": "esnext", "moduleResolution": "bundler", "allowArbitraryExtensions": true },
+  "include": ["tests"]
+}

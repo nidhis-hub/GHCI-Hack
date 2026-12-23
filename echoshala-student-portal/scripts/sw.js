@@ -1,4 +1,4 @@
-// Keeps the app itself available offline. Lesson files are deliberately NOT cached
+// Keeps the app itself available offline. Lessons and everything else from the server are NOT cached
 // here: they are saved only when the student downloads them (see services/downloads.ts).
 const CACHE = 'echoshala-shell-__VERSION__'
 const FILES = __FILES__
@@ -16,7 +16,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
-  if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/content/')) return
+  if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return
   // Many servers send "Vary: Origin", which would otherwise hide the saved copy of the app's own script.
   if (request.mode === 'navigate') event.respondWith(fetch(request).catch(() => caches.match('/', { ignoreVary: true })))
   else event.respondWith(caches.match(request, { ignoreVary: true }).then((hit) => hit ?? fetch(request)))

@@ -1,9 +1,10 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { announcement } from './audio/index.ts'
 import { AppShell } from './components/layout/AppShell.tsx'
+import { Button } from './components/ui/Button.tsx'
 import { C, useT } from './i18n/index.ts'
-import { closeRecord, openRecord, useMaybeRecord } from './learning/record.ts'
+import { closeRecord, onPending, openRecord, useMaybeRecord } from './learning/record.ts'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { ChapterPage, LearnPage, SubjectPage } from './pages/LearnPages.tsx'
 import { LessonPage } from './pages/LessonPage.tsx'
@@ -13,6 +14,9 @@ import { ConceptPage, DiagnosticPage, RescuePage } from './pages/RescuePages.tsx
 import { SettingsPage } from './pages/SettingsPage.tsx'
 import { TwinPage } from './pages/TwinPage.tsx'
 import { openDownloads } from './services/downloads.ts'
+import { openCatalogue, useLibrary } from './services/library.ts'
+import { closeQuestions, openQuestions } from './services/questions.ts'
+import { installSync, refresh, sync } from './services/sync.ts'
 import { useStore } from './state/createStore.ts'
 import { sessionStore, useSettings } from './state/settings.ts'
 import { installTapGuide } from './voice/tapGuide.ts'
@@ -22,9 +26,21 @@ function Gate() {
   const t = useT()
   const student = useStore(sessionStore)
   const record = useMaybeRecord()
+  const { ready, problem } = useLibrary()
   if (!student) return <LoginPage />
-  return record?.studentId === student ? <AppShell /> : <p role="status" className="p-8">{t(C.loading)}</p>
+  if (record?.studentId === student.id && ready) return <AppShell />
+  return problem ? <div role="alert" className="space-y-4 p-8"><p>{t(problem)}</p><Button onClick={() => void refresh()}>{t(C.retry)}</Button></div> : <p role="status" className="p-8">{t(C.loading)}</p>
 }
+/** On a device the student has not used before, their earlier work is fetched before anything is shown. */
+async function openStudent(id: string) {
+  void openCatalogue()
+  void openQuestions(id)
+  const known = await openRecord(id)
+  const fetched = refresh()
+  if (!known) await sync()
+  void fetched
+}
+const Waiting = () => <p role="status" className="p-8">{useT()(C.loading)}</p>
 const router = createBrowserRouter([{ element: <Gate />, children: [
   { path: '/', element: <DashboardPage /> }, { path: '/learn', element: <LearnPage /> }, { path: '/learn/:subjectId', element: <SubjectPage /> }, { path: '/learn/:subjectId/:chapterId', element: <ChapterPage /> },
   { path: '/lesson/:id', element: <LessonPage /> }, { path: '/rescue', element: <RescuePage /> }, { path: '/rescue/check/:topicId', element: <DiagnosticPage /> }, { path: '/rescue/:conceptId', element: <ConceptPage /> },
@@ -41,7 +57,8 @@ function Announcer() {
 }
 export default function App() {
   const s = useSettings()
-  const student = useStore(sessionStore)
+  const studentId = useStore(sessionStore)?.id
+  const [opened, setOpened] = useState<string>()
   const systemDark = useSyncExternalStore(watchDark, () => darkQuery.matches)
   useEffect(() => {
     const root = document.documentElement
@@ -51,14 +68,15 @@ export default function App() {
     root.dataset.theme = s.theme === 'dark' || (s.theme === 'system' && systemDark) ? 'dark' : 'light'
   }, [s, systemDark])
   useEffect(installTapGuide, [])
-  useEffect(() => { void openDownloads() }, [])
+  useEffect(() => { void openDownloads(); void refresh() }, [])
+  useEffect(() => installSync(onPending), [])
   useEffect(() => {
-    if (student) void openRecord(student)
-    else { closeRecord(); void router.navigate('/', { replace: true }) }
-  }, [student])
+    if (studentId) void openStudent(studentId).then(() => setOpened(studentId))
+    else { closeRecord(); closeQuestions(); void router.navigate('/', { replace: true }) }
+  }, [studentId])
   return (
     <>
-      <RouterProvider router={router} />
+      {studentId && opened !== studentId ? <Waiting /> : <RouterProvider router={router} />}
       <Announcer />
     </>
   )

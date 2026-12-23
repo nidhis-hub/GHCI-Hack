@@ -51,7 +51,7 @@ function gemini(model: string, apiKey: string): AiProvider {
 }
 
 /** Returns null when no provider is set up. The portal then uses saved samples, and says so. */
-export function createProvider(env: NodeJS.ProcessEnv): AiProvider | null {
+export function createProvider(env: Record<string, string | undefined>): AiProvider | null {
   const name = env.AI_PROVIDER?.trim().toLowerCase()
   if (!name || name === 'sample') return null
   if (name === 'claude') return claude(env.AI_MODEL || 'claude-opus-5-6')
@@ -61,3 +61,7 @@ export function createProvider(env: NodeJS.ProcessEnv): AiProvider | null {
   }
   throw new Error(`Unknown AI_PROVIDER "${name}". Use claude, gemini or sample.`)
 }
+
+/** The checking pass can use a different model from the same provider, set with AI_CHECK_MODEL. */
+export const createChecker = (env: Record<string, string | undefined>): AiProvider | null =>
+  createProvider(env.AI_CHECK_MODEL ? { ...env, AI_MODEL: env.AI_CHECK_MODEL } : env)

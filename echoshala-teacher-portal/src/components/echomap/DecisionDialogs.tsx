@@ -52,15 +52,16 @@ export function ApproveDialog({ onSubmit, onClose }: { onSubmit: Submit<object>;
   )
 }
 
-export function ChangesDialog({ initial, live, onSubmit, onClose }: { initial: SectionKey; live: boolean; onSubmit: Submit<{ sections: { section: SectionKey; comment: string }[] }>; onClose: () => void }) {
+export function ChangesDialog({ initial, live, onSubmit, onClose }: { initial: SectionKey; live: boolean; onSubmit: Submit<{ sections: { section: SectionKey; comment: string }[]; reason: string }>; onClose: () => void }) {
   const t = useWords()
   const [comments, setComments] = useState<Partial<Record<SectionKey, string>>>({ [initial]: '' })
+  const [reason, setReason] = useState('')
   const { busy, error, setError, run } = useSubmit(onClose)
   const chosen = SECTION_KEYS.filter((k) => comments[k] !== undefined)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!chosen.length) setError(en['msg.error.sections'])
-    else void run(onSubmit({ sections: chosen.map((section) => ({ section, comment: comments[section]! })) }))
+    else void run(onSubmit({ sections: chosen.map((section) => ({ section, comment: comments[section]! })), reason }))
   }
   return (
     <Dialog title={t('review.request')} onClose={onClose}>
@@ -78,6 +79,7 @@ export function ChangesDialog({ initial, live, onSubmit, onClose }: { initial: S
             </div>
           ))}
         </fieldset>
+        <Field label={t('changes.reason')}>{(p) => <textarea {...p} rows={2} maxLength={2000} className="field" value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
         {error && <ErrorNote message={error} />}
         <div className="flex justify-end gap-3"><Button onClick={onClose}>{t('common.cancel')}</Button><Button type="submit" variant="primary" disabled={busy}>{t('review.request')}</Button></div>
       </form>

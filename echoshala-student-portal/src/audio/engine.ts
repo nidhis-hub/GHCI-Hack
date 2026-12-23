@@ -1,7 +1,9 @@
-// Speech and tones from the browser itself. No recording or server is involved.
+// Speech and tones. A lesson's own recording is used if there is one, else the device's voice.
 import type { Language } from '../content/types.ts'
 import { settingsStore } from '../state/settings.ts'
+import { openRecording, type Recording } from '../services/recordings.ts'
 import type { Chunk, Engine } from './manager.ts'
+import { sentences } from './sentences.ts'
 
 const synth: SpeechSynthesis | undefined = window.speechSynthesis
 const code: Record<Language, string> = { en: 'en', mr: 'mr', hi: 'hi' }
@@ -48,6 +50,33 @@ function speak(text: string, lang: Language, rate: number, done: (r: 'ended' | '
   return () => { clearTimeout(start); clearInterval(watch); u.onend = u.onerror = null; if (current === u) synth.cancel() }
 }
 
+/** If the recording cannot be played, for example offline, the device's voice reads the same words. */
+function playRecording(recording: Recording, text: string, lang: Language, rate: number, done: (r: 'ended' | 'blocked') => void) {
+  const player = new Audio()
+  let cut = () => player.pause()
+  let over = false
+  let close = () => {}
+  const finish = (r: 'ended' | 'blocked') => { if (!over) { over = true; close(); done(r) } }
+  let reading = false
+  const read = () => {
+    if (over || reading) return
+    reading = true
+    const parts = sentences(text)
+    const next = (i: number) => { if (i >= parts.length) finish('ended'); else cut = speak(parts[i], lang, rate, (r) => { if (r === 'blocked') finish(r); else if (!over) next(i + 1) }) }
+    next(0)
+  }
+  void openRecording(recording).then((file) => {
+    close = file.close
+    if (over) return close()
+    player.onended = () => finish('ended')
+    player.onerror = read
+    player.src = file.url
+    player.defaultPlaybackRate = player.playbackRate = rate
+    player.play().catch((e: unknown) => { if (e instanceof DOMException && e.name === 'NotAllowedError') finish('blocked'); else read() })
+  })
+  return () => { over = true; cut(); close() }
+}
+
 let context: AudioContext | null = null
 function tone(hz: number[], ms: number, done: (r: 'ended' | 'blocked') => void) {
   context ??= new AudioContext()
@@ -72,5 +101,5 @@ function tone(hz: number[], ms: number, done: (r: 'ended' | 'blocked') => void) 
 }
 
 export const browserEngine: Engine = {
-  play: (chunk: Chunk, rate, done) => ('text' in chunk ? speak(chunk.text, chunk.lang, rate, done) : tone(chunk.hz, chunk.ms, done)),
+  play: (chunk: Chunk, rate, done) => ('text' in chunk ? (chunk.recording ? playRecording(chunk.recording, chunk.text, chunk.lang, rate, done) : speak(chunk.text, chunk.lang, rate, done)) : tone(chunk.hz, chunk.ms, done)),
 }

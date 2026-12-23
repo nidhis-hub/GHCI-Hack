@@ -24,7 +24,7 @@ export function LoginPage({ config, onSignIn }: { config: Config; onSignIn: (tea
     setBusy(true)
     setError(null)
     try {
-      onSignIn(await api.post<Teacher>('/login', { email, password, language }))
+      onSignIn(await api.post<Teacher>('/auth/login', { email, password, language }))
     } catch (e) {
       setError(messageOf(e))
       setBusy(false)
@@ -65,6 +65,7 @@ export function LoginPage({ config, onSignIn }: { config: Config; onSignIn: (tea
             </Field>
             {error && <ErrorNote message={error} />}
             <FlowButton type="submit" disabled={busy} className="w-full">{t('login.signIn')}</FlowButton>
+            <a href="/reset-password" className="inline-block min-h-11 py-2 font-medium text-link underline">{t('login.forgot')}</a>
           </form>
           {config.demoLogin && (
             <div className="mt-8 rounded-xl bg-sky p-4 text-sm">

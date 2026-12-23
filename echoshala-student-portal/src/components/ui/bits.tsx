@@ -1,6 +1,7 @@
 import { CircleCheck, CircleDashed, FlaskConical, Footprints } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type { Status } from '../../learning/model.ts'
+import { langOf } from '../../content/types.ts'
+import type { Status } from '../../shared.ts'
 import { C, useT } from '../../i18n/index.ts'
 
 const looks = { completed: [CircleCheck, 'bg-good-soft text-good border-good'], ongoing: [Footprints, 'bg-sky text-link border-link'], new: [CircleDashed, 'bg-canvas text-ink border-control'] } as const
@@ -18,6 +19,8 @@ export function Bar({ value, label }: { value: number; label: string }) {
     </div>
   )
 }
+/** Text that may exist in English only. It is marked, so a screen reader pronounces it as English. */
+export const Words = ({ children }: { children: string }) => <span lang={langOf(children)}>{children}</span>
 export const Note = ({ children }: { children: ReactNode }) => <p className="flex items-start gap-2 text-sm text-muted"><FlaskConical aria-hidden className="mt-0.5 size-4 shrink-0" />{children}</p>
 export const Panel = ({ title, children, className = '', id }: { title?: string; children: ReactNode; className?: string; id?: string }) => <section id={id} aria-label={title} className={`panel min-w-0 p-5 sm:p-6 ${className}`}>{title && <h2 className="mb-4 text-xl">{title}</h2>}{children}</section>
 /** One choice from a few, shown as large radio buttons. */

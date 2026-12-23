@@ -2,13 +2,13 @@ import { Award, BookOpenCheck, Ear, LifeBuoy, Sparkles, type LucideIcon } from '
 import { topicById } from '../content/catalogue.ts'
 import { L, type Text } from '../content/types.ts'
 import { improvements } from './insights.ts'
-import type { LearningRecord } from './model.ts'
+import type { LearningRecord } from '../shared.ts'
 
 /** Milestones are worked out from the record, never awarded for show. */
 export function milestones(r: LearningRecord): { id: string; label: Text; icon: LucideIcon }[] {
-  const done = Object.entries(r.lessons).filter(([, p]) => p.completedAt).map(([id]) => topicById(id)!).filter(Boolean)
+  const done = Object.entries(r.lessons).filter(([, p]) => p.completedAt).map(([id]) => topicById(id)).filter((x) => x !== undefined)
   const right = r.attempts.filter((a) => a.correct).length
-  const sound = r.usage.filter((u) => u.format === 'sound').length
+  const { sound } = r.usage
   return [
     ...done.map((x) => ({ id: `done-${x.id}`, icon: BookOpenCheck, label: L(`Finished: ${x.title.en}`, `पूर्ण केले: ${x.title.mr}`, `पूरा किया: ${x.title.hi}`) })),
     ...(sound ? [{ id: 'sound', icon: Ear, label: L('Heard your first graph', 'पहिला आलेख ऐकला', 'पहला आलेख सुना') }] : []),

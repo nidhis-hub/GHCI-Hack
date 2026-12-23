@@ -37,7 +37,7 @@ const part = (
   [x, y, width, height]: [number, number, number, number],
   vibration: 'short' | 'double' | 'long',
   sourceQuote: string,
-) => ({ id, label, labelMr, function: fn, position, region: { x, y, width, height }, vibration, sourceQuote })
+) => ({ id, label, labelMr, function: fn, position, region: { x, y, width, height }, vibration, order: Number(id.slice(1)), sourceQuote })
 
 const empty = (): EchoMapContent => ({
   concepts: { items: [], relationships: [] },
@@ -85,7 +85,7 @@ const heart: SampleLesson = {
           { kind: 'value', value: '72', unit: 'beats per minute' }),
       ],
       relationships: [
-        { id: 'r1', from: 'Heart valve', relation: 'prevents backflow between', to: 'Heart chambers', sourceQuote: 'Valves between the atria and ventricles stop blood from flowing backwards.' },
+        { id: 'r1', from: 'Heart valve', relation: 'prevents backflow between', to: 'Heart chambers', kind: 'functional', direction: 'one-way', description: 'Valves let blood move one way only, so it does not flow backwards.', sourceQuote: 'Valves between the atria and ventricles stop blood from flowing backwards.' },
       ],
     },
     diagrams: {
@@ -99,8 +99,8 @@ const heart: SampleLesson = {
           part('p4', 'Left ventricle', 'डावे निलय', 'Pumps blood to the whole body', 'Lower right of the picture', [54, 50, 38, 40], 'long', 'The left ventricle pumps blood to the whole body, so its wall is the thickest.'),
         ],
         relationships: [
-          { id: 'dr1', from: 'Right atrium', relation: 'passes blood down to', to: 'Right ventricle', sourceQuote: 'Valves between the atria and ventricles' },
-          { id: 'dr2', from: 'Left atrium', relation: 'passes blood down to', to: 'Left ventricle', sourceQuote: 'Valves between the atria and ventricles' },
+          { id: 'dr1', from: 'Right atrium', relation: 'passes blood down to', to: 'Right ventricle', kind: 'functional', direction: 'one-way', description: 'Blood moves down from the atrium to the ventricle below it.', sourceQuote: 'Valves between the atria and ventricles' },
+          { id: 'dr2', from: 'Left atrium', relation: 'passes blood down to', to: 'Left ventricle', kind: 'functional', direction: 'one-way', description: 'Blood moves down from the atrium to the ventricle below it.', sourceQuote: 'Valves between the atria and ventricles' },
         ],
       }],
     },
@@ -130,7 +130,7 @@ const bus: SampleLesson = {
           say('एकक काळात ठराविक दिशेने कापलेले अंतर म्हणजे वेग.', 'वेग काढण्यासाठी अंतर आणि काळ दोन्ही लागतात. दिशाही माहीत हवी.', 'दोन मुले विहिरीपासून सारख्याच चालीने वेगवेगळ्या गावांकडे जातात. त्यांचे वेग वेगळे आहेत.'),
           say('इकाई समय में निश्चित दिशा में तय की गई दूरी वेग है।', 'वेग निकालने के लिए दूरी और समय दोनों चाहिए। दिशा भी पता होनी चाहिए।', 'दो बच्चे कुएँ से समान चाल से अलग-अलग गाँवों की ओर जाते हैं। उनके वेग अलग हैं।')),
       ],
-      relationships: [{ id: 'r1', from: 'Velocity', relation: 'is shown by the steepness of', to: 'Distance-time graph', sourceQuote: 'A steeper line means a greater speed.' }],
+      relationships: [{ id: 'r1', from: 'Velocity', relation: 'is shown by the steepness of', to: 'Distance-time graph', kind: 'dependency', direction: 'one-way', description: 'A steeper line means a greater speed.', sourceQuote: 'A steeper line means a greater speed.' }],
     },
     graphs: {
       items: [{ id: 'g1', title: 'Journey of the bus', type: 'line', xLabel: 'Time', xUnit: 'minutes', yLabel: 'Distance', yUnit: 'kilometres',
@@ -164,7 +164,7 @@ const pump: SampleLesson = {
         say('The piston moves up and down inside the cylinder.', 'When the piston moves up, the pressure below it falls and water rises through the pipe.', 'It is like pulling the plunger of a syringe to draw in water.'),
         say('दट्ट्या नळकांड्यात वर-खाली होतो.', 'दट्ट्या वर गेला की त्याच्या खालचा दाब कमी होतो आणि पाणी नळीतून वर येते.', 'पिचकारीचा दट्ट्या ओढून पाणी आत घेण्यासारखे हे आहे.'),
         say('पिस्टन सिलेंडर में ऊपर-नीचे चलता है।', 'पिस्टन ऊपर जाता है तो उसके नीचे दाब घटता है और पानी पाइप से ऊपर आता है।', 'यह पिचकारी में पानी खींचने जैसा है।'), { kind: 'part' })],
-      relationships: [{ id: 'r1', from: 'Piston', relation: 'lowers the pressure in', to: 'Cylinder', sourceQuote: 'The pressure below the piston falls' }],
+      relationships: [{ id: 'r1', from: 'Piston', relation: 'lowers the pressure in', to: 'Cylinder', kind: 'cause', direction: 'one-way', description: 'When the piston moves up, the pressure below it falls.', sourceQuote: 'The pressure below the piston falls' }],
     },
     diagrams: {
       items: [{ id: 'd1', title: 'Parts of a hand pump', type: 'scientific',
@@ -175,7 +175,7 @@ const pump: SampleLesson = {
           part('p3', 'Piston', 'दट्ट्या', 'Moves up to lower the pressure', 'Centre', [38, 36, 24, 16], 'double', 'the piston inside the cylinder moves up'),
           part('p4', 'Foot valve', 'तळझडप', 'Stops water from going back down', 'Bottom centre', [38, 76, 24, 16], 'long', 'The foot valve at the bottom stops the water from going back down.'),
         ],
-        relationships: [{ id: 'dr1', from: 'Handle', relation: 'moves', to: 'Piston', sourceQuote: 'When the handle is pushed down, the piston inside the cylinder moves up.' }] }],
+        relationships: [{ id: 'dr1', from: 'Handle', relation: 'moves', to: 'Piston', kind: 'cause', direction: 'one-way', description: 'Pushing the handle down makes the piston move up.', sourceQuote: 'When the handle is pushed down, the piston inside the cylinder moves up.' }] }],
     },
     prerequisites: { items: [{ id: 'q1', concept: 'Pressure', neededFor: 'Piston', why: 'Water rises because the pressure below the piston falls.', sourceQuote: 'The pressure below the piston falls' }] },
     learning: {
@@ -197,7 +197,7 @@ const pressure: SampleLesson = {
         say('Pressure is the force on each unit of area.', 'The same force on a smaller area gives a greater pressure.', 'A sharp sickle cuts grass easily because its edge is very thin.'),
         say('एकक क्षेत्रफळावर लावलेले बल म्हणजे दाब.', 'तेच बल लहान क्षेत्रफळावर लावले तर दाब जास्त होतो.', 'धारदार विळ्याची कड पातळ असते, म्हणून गवत सहज कापले जाते.'),
         say('इकाई क्षेत्रफल पर लगने वाला बल दाब है।', 'वही बल छोटे क्षेत्रफल पर लगे तो दाब अधिक होता है।', 'तेज़ हँसिया की धार पतली होती है, इसलिए घास आसानी से कटती है।'))],
-      relationships: [{ id: 'r1', from: 'Smaller area', relation: 'increases', to: 'Pressure', sourceQuote: 'The same force on a smaller area gives a greater pressure.' }],
+      relationships: [{ id: 'r1', from: 'Smaller area', relation: 'increases', to: 'Pressure', kind: 'cause', direction: 'one-way', description: 'The same force on a smaller area gives a greater pressure.', sourceQuote: 'The same force on a smaller area gives a greater pressure.' }],
     },
     equations: { items: [{ id: 'e1', title: 'Pressure formula', kind: 'formula', expression: 'P = F / A', spoken: 'Pressure equals force divided by area.', operators: 'The slash means divide force by area.',
       symbols: [{ symbol: 'P', meaning: 'Pressure', unit: 'pascal' }, { symbol: 'F', meaning: 'Force', unit: 'newton' }, { symbol: 'A', meaning: 'Area', unit: 'square metre' }],
@@ -222,7 +222,7 @@ const rusting: SampleLesson = {
         say('Iron rusts when both air and water touch it.', 'Oxygen from the air combines with iron. A reddish-brown layer called rust forms.', 'A plough left out in the rain feels rough because of rust.'),
         say('हवा आणि पाणी दोन्ही लागले की लोखंड गंजते.', 'हवेतील ऑक्सिजन लोखंडाशी संयोग पावतो आणि तांबूस तपकिरी थर तयार होतो.', 'पावसात राहिलेला नांगर गंजामुळे खरखरीत लागतो.'),
         say('हवा और पानी दोनों लगने पर लोहे में जंग लगता है।', 'हवा की ऑक्सीजन लोहे से मिलती है और लाल-भूरी परत बनती है।', 'बारिश में छोड़ा हल जंग के कारण खुरदरा लगता है।'))],
-      relationships: [{ id: 'r1', from: 'Paint or oil', relation: 'prevents', to: 'Rusting', sourceQuote: 'Paint or oil keeps air and water away from the iron' }],
+      relationships: [{ id: 'r1', from: 'Paint or oil', relation: 'prevents', to: 'Rusting', kind: 'cause', direction: 'one-way', description: 'Paint or oil keeps air and water away from the iron, so it does not rust.', sourceQuote: 'Paint or oil keeps air and water away from the iron' }],
     },
     // Deliberate error: the right-hand side should be 2Fe2O3.
     equations: { items: [{ id: 'e1', title: 'Iron and oxygen', kind: 'chemical', expression: '4Fe + 3O2 -> 3Fe2O3', spoken: 'Four iron plus three oxygen gives iron oxide.', operators: 'Plus means reacts with. The arrow means gives.',
@@ -248,7 +248,7 @@ const well: SampleLesson = {
         say('The water level in a well changes with the seasons.', 'The water goes down in summer and comes up after the rains.', 'In May the rope must be longer to fill the bucket.'),
         say('विहिरीतील पाण्याची पातळी ऋतूनुसार बदलते.', 'उन्हाळ्यात पाणी खाली जाते आणि पावसानंतर वर येते.', 'मे महिन्यात बादली भरायला लांब दोर लागतो.'),
         say('कुएँ का जल स्तर मौसम के साथ बदलता है।', 'गर्मी में पानी नीचे जाता है और बारिश के बाद ऊपर आता है।', 'मई में बाल्टी भरने के लिए लंबी रस्सी लगती है।'))],
-      relationships: [{ id: 'r1', from: 'Rain', relation: 'raises', to: 'Groundwater level', sourceQuote: 'closest to the top after them' }],
+      relationships: [{ id: 'r1', from: 'Rain', relation: 'raises', to: 'Groundwater level', kind: 'cause', direction: 'one-way', description: 'Rain brings the water closer to the top of the well.', sourceQuote: 'closest to the top after them' }],
     },
     // Deliberate error: the passage says 11 metres in May.
     tables: { items: [{ id: 't1', title: 'Depth of water below the top of the well', headings: ['Month', 'Depth (metres)'],
@@ -262,4 +262,47 @@ const well: SampleLesson = {
   },
 }
 
-export const samples: SampleLesson[] = [heart, bus, pump, pressure, rusting, well]
+// The earlier ideas behind velocity. Approving it gives Concept Rescue something to teach.
+const speed: SampleLesson = {
+  key: 'speed',
+  reference: { subject: 'Science', chapterNumber: 1, chapterName: 'Motion', topic: 'Speed', textbook: C9, page: 'Sample 7' },
+  passage:
+    'Distance is how far something has moved. It is measured in metres or kilometres. Time is how long the movement takes. It is measured in seconds, minutes or hours. Speed is the distance moved in each unit of time. It is found by dividing distance by time. A cart that moves 12 kilometres in 3 hours has a speed of 4 kilometres per hour.',
+  content: {
+    ...empty(),
+    concepts: {
+      items: [
+        concept('c1', ['Distance', 'अंतर', 'दूरी'], 'Distance is how far something has moved.',
+          say('Distance is how far something has moved.', 'We measure distance in metres or kilometres.', 'Counting your steps from home to the well tells you the distance.'),
+          say('एखादी वस्तू किती दूर गेली ते म्हणजे अंतर.', 'अंतर मीटर किंवा किलोमीटरमध्ये मोजतात.', 'घरापासून विहिरीपर्यंतची पावले मोजली की अंतर कळते.'),
+          say('कोई चीज़ कितनी दूर गई, वही दूरी है।', 'दूरी मीटर या किलोमीटर में नापते हैं।', 'घर से कुएँ तक के कदम गिनने से दूरी पता चलती है।')),
+        concept('c2', ['Time', 'वेळ', 'समय'], 'Time is how long the movement takes.',
+          say('Time is how long the movement takes.', 'We measure time in seconds, minutes or hours.', 'Two people walk to the same field. The one who arrives first took less time.'),
+          say('हालचालीला किती वेळ लागतो ते म्हणजे वेळ.', 'वेळ सेकंद, मिनिटे किंवा तासांमध्ये मोजतात.', 'दोघे एकाच शेताकडे चालत जातात. जो आधी पोहोचतो त्याला कमी वेळ लागला.'),
+          say('चलने में कितनी देर लगी, वही समय है।', 'समय सेकंड, मिनट या घंटों में नापते हैं।', 'दो लोग एक ही खेत तक चलते हैं। जो पहले पहुँचा, उसे कम समय लगा।')),
+        concept('c3', ['Speed', 'चाल', 'चाल'], 'Speed is the distance moved in each unit of time.',
+          say('Speed is the distance moved in each unit of time.', 'To find speed, divide distance by time.', 'A bicycle and a bullock cart leave together. The bicycle goes further in one hour, so its speed is greater.'),
+          say('एकक वेळेत कापलेले अंतर म्हणजे चाल.', 'चाल काढण्यासाठी अंतराला वेळेने भागतात.', 'सायकल आणि बैलगाडी एकत्र निघतात. एका तासात सायकल जास्त दूर जाते, म्हणून तिची चाल जास्त.'),
+          say('इकाई समय में तय की गई दूरी चाल है।', 'चाल निकालने के लिए दूरी को समय से भाग देते हैं।', 'साइकिल और बैलगाड़ी साथ निकलती हैं। एक घंटे में साइकिल ज़्यादा दूर जाती है, इसलिए उसकी चाल ज़्यादा है।')),
+      ],
+      relationships: [{ id: 'r1', from: 'Speed', relation: 'is found from', to: 'Distance', kind: 'dependency', direction: 'one-way', description: 'Speed is found by dividing distance by time.', sourceQuote: 'It is found by dividing distance by time.' }],
+    },
+    equations: { items: [{ id: 'e1', title: 'Speed formula', kind: 'formula', expression: 'v = d / t', spoken: 'Speed equals distance divided by time.', operators: 'The slash means divide distance by time.',
+      symbols: [{ symbol: 'v', meaning: 'Speed', unit: 'kilometres per hour' }, { symbol: 'd', meaning: 'Distance', unit: 'kilometres' }, { symbol: 't', meaning: 'Time', unit: 'hours' }],
+      example: '12 kilometres divided by 3 hours is 4 kilometres per hour.', sourceQuote: 'It is found by dividing distance by time.' }] },
+    prerequisites: { items: [
+      { id: 'q1', concept: 'Distance', neededFor: 'Speed', why: 'Speed is worked out from distance.', sourceQuote: 'dividing distance by time' },
+      { id: 'q2', concept: 'Time', neededFor: 'Speed', why: 'Speed is worked out from time.', sourceQuote: 'dividing distance by time' },
+    ] },
+    learning: {
+      mistakes: [{ id: 'm1', mistake: 'The thing that moved further is always faster.', why: 'The student looks at distance and forgets time.', correction: 'Speed also depends on how long the movement takes.', teachingTip: 'Let one student walk far slowly and another walk a short way quickly.', sourceQuote: 'Speed is the distance moved in each unit of time.' }],
+      questions: [
+        { id: 'x1', kind: 'diagnostic', question: 'Which of these is a distance?', options: ['12 kilometres', '3 hours', '4 kilometres per hour'], answer: 0, explanation: 'Kilometres tell how far something has moved.', sourceQuote: 'It is measured in metres or kilometres.' },
+        { id: 'x2', kind: 'diagnostic', question: 'Which of these is a time?', options: ['12 kilometres', '3 hours', '4 kilometres per hour'], answer: 1, explanation: 'Hours tell how long the movement takes.', sourceQuote: 'It is measured in seconds, minutes or hours.' },
+        { id: 'x3', kind: 'practice', question: 'A cart moves 12 kilometres in 3 hours. What is its speed?', options: ['4 kilometres per hour', '12 kilometres per hour', '3 kilometres per hour'], answer: 0, explanation: 'Divide 12 kilometres by 3 hours.', sourceQuote: 'A cart that moves 12 kilometres in 3 hours has a speed of 4 kilometres per hour.' },
+      ],
+    },
+  },
+}
+
+export const samples: SampleLesson[] = [heart, bus, pump, pressure, rusting, well, speed]
