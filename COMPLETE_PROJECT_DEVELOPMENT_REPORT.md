@@ -1,5 +1,7 @@
 # EchoShala: complete project development report
 
+> **Update, 24 December 2026.** After this audit, Groq was added as an AI provider and tried with real drafts, and the privacy page and the outdated Teacher Portal messages were corrected in all three languages. The text below still describes the project as it was at commit `d363d3f`.
+
 State of the project on 24 December 2026, commit `d363d3f`, branch `student-backend`. This is an audit: the code was read, the checks were run, and no application file was changed.
 
 **The short version.** EchoShala has two working websites and one server. A teacher can turn a textbook passage into a checked lesson, approve it, and see how students do. A student can sign in with a PIN, listen to the lesson, explore its diagrams by touch and sound, get help with weak ideas, ask questions, and work offline. All 89 automated tests pass. Four things stand between this and real use: the AI and speech services have never run with a real key, no phone or screen reader has been tried, nothing is hosted permanently, and there is no way to enrol a real student.

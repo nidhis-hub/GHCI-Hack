@@ -188,7 +188,7 @@ export function PrivacySettingsPage() {
         { key: 'ai', label: t('privacy.ai'), icon: Bot, content: (
           <>
             <Card title={live ? t('privacy.aiSent', { provider: config.ai.provider ?? '' }) : t('privacy.aiWould')} intro={live ? t('privacy.aiSentIntro') : t('privacy.aiWouldIntro')}>
-              <List items={[t('privacy.ai1'), t('privacy.ai2'), t('privacy.ai3')]} />
+              <List items={[t('privacy.ai1'), t('privacy.ai2'), t('privacy.ai3'), t('privacy.ai4')]} />
               <p>{t('privacy.aiNote')}</p>
             </Card>
             <Card title={t('privacy.notSent')}>
@@ -197,6 +197,9 @@ export function PrivacySettingsPage() {
             </Card>
             <Card title={t('privacy.provider')}>
               <p>{t('privacy.providerText')}</p>
+            </Card>
+            <Card title={t('privacy.speech')}>
+              <p>{t('privacy.speechText')}</p>
             </Card>
           </>
         ) },

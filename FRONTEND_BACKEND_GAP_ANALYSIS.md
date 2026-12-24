@@ -1,5 +1,7 @@
 # EchoShala: frontend and backend gap analysis
 
+> **Update, 24 December 2026.** After this audit, Groq was added as an AI provider and tried with real drafts, and the privacy page and the outdated Teacher Portal messages were corrected in all three languages. The text below still describes the project as it was at commit `d363d3f`.
+
 Made on 24 December 2026 from commit `d363d3f`, branch `student-backend`. Every row was compared with the source code: the page, the request it sends, the route that answers, and the tables behind it. Documentation only; no code was changed.
 
 **In short:** 27 of 47 audited features work from the screen to the database. 8 more are fully written, but depend on an AI key, a speech key, an email sender or a real phone that nobody has tried yet. The largest true gaps are **adding real students** and **assignments on the student side**. One conflict must be solved before an AI key is added: [the privacy page says student questions are not sent to AI, but the code sends them](#5-problems-that-need-a-decision).
