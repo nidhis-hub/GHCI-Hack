@@ -1,0 +1,27 @@
+# Secrets: never commit real env files, in any folder
+.env
+.env.*
+*.env
+.envrc
+!.env.example
+
+# Keys and credentials
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+service-account*.json
+
+# Local server data
+.data/
+
+# Dependencies and build output
+node_modules/
+dist/
+dist-ssr/
+
+# Logs and local files
+*.log
+*.local
+.DS_Store
