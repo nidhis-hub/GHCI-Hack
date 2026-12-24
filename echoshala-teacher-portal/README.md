@@ -52,6 +52,7 @@ Copy `.env.example` to `.env`, then set:
 
 - **Claude:** `AI_PROVIDER=claude` and `ANTHROPIC_API_KEY`. The model defaults to `claude-opus-5-6`, which needs 30-day data retention.
 - **Gemini:** `AI_PROVIDER=gemini`, `GEMINI_API_KEY` and `AI_MODEL`.
+- **Groq:** `AI_PROVIDER=groq` and `GROQ_API_KEY`. The model defaults to `openai/gpt-oss-120b`. The free plan allows 8,000 tokens a minute for each model, so requests are kept below that. On a larger plan, set `GROQ_TOKENS_PER_MINUTE`. Longer lessons in three languages do not fit the free plan. Set `AI_CHECK_MODEL=qwen/qwen3.8-27b` to check with a second one.
 - **Optional:** `AI_CHECK_MODEL`, to check drafts with a different model from the same provider.
 
 Keys are read only by the server. Never commit `.env`. Only the passage and chapter details are sent to the provider.
@@ -72,7 +73,7 @@ flowchart LR
   R --> L[Review rules, checker]
   R --> Q[Repositories]
   R --> I[Identity]
-  W[Background jobs] --> A[AI: Claude or Gemini]
+  W[Background jobs] --> A[AI: Claude, Gemini or Groq]
   W --> V[Speech: Sarvam, then Bhashini]
   W --> Q
   W --> S[(Recordings)]
