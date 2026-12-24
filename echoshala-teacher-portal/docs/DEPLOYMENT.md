@@ -7,7 +7,7 @@ Nothing is deployed yet. One service serves the API and the Teacher Portal. The 
 | Service | Needed for | Settings |
 |---|---|---|
 | Supabase | Database, passwords, recordings | `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` |
-| Anthropic or Google Gemini | Drafting and checking | `AI_PROVIDER`, `AI_MODEL`, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` |
+| Anthropic, Google Gemini or Groq | Drafting and checking | `AI_PROVIDER`, `AI_MODEL`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` or `GROQ_API_KEY` |
 | Sarvam AI | Recordings, and understanding students' speech | `SARVAM_API_KEY` |
 | Bhashini (optional) | Backup voice | `BHASHINI_USER_ID`, `BHASHINI_API_KEY`, `BHASHINI_PIPELINE_ID` |
 | Render, or any Node host | Running the portal | `PORTAL_URL` |

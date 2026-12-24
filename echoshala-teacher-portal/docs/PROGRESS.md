@@ -48,6 +48,7 @@ Updated 23 December 2026.
 |---|---|---|
 | Supabase password reset email, and storing recordings | Tested against stand-ins. Seeding and sign-in work on the hosted project | One reset by email. A speech key, for the recordings |
 | Claude, Gemini | Tested with a stand-in | A key |
+| Groq | Drafting and checking tried with real calls on 24 December 2026. Sorting students' questions only with a stand-in | A teacher's judgement of the lessons |
 | Sarvam | Request matches its documentation; tested with a stand-in | A key |
 | Bhashini | Same, but its documentation leaves out details | Three credentials |
 | Student accounts on Supabase Auth | Tested against a stand-in and on the local server | The migration, then one new PIN |
