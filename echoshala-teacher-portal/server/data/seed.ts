@@ -50,7 +50,7 @@ const addHindiExample = ({ concepts }: EchoMapContent) => {
   concepts.items.find((c) => c.id === 'c3')!.text.hi.example = 'दौड़ने के बाद कलाई पर धड़कन महसूस होती है।'
 }
 
-function seedMaps(heartApproved: boolean): EchoMap[] {
+function seedMaps(moreApproved: boolean): EchoMap[] {
   const pressure = seedMap('pressure', 5)
   pressure.versions[0].status = 'Needs Revision'
   pressure.versions[0].reviews.equations = { state: 'changes', comment: 'Please add a second worked example with a smaller area.', by: 'Mr. Patil', at: daysAgo(2) }
@@ -59,7 +59,7 @@ function seedMaps(heartApproved: boolean): EchoMap[] {
   rusting.versions[0].status = 'In Review'
   rusting.versions[0].reviews.concepts = { state: 'verified', comment: '', by: 'Mr. Patil', at: daysAgo(1) }
   rusting.versions[0].updatedAt = daysAgo(1)
-  return [heartApproved ? seedApproved('heart', 7, addHindiExample) : seedMap('heart', 0.2), seedMap('well', 0.6), rusting, pressure, seedApproved('pump', 8), seedApproved('bus', 9)]
+  return [...(moreApproved ? [seedApproved('heart', 7, addHindiExample), seedApproved('speed', 6)] : [seedMap('heart', 0.2)]), seedMap('well', 0.6), rusting, pressure, seedApproved('pump', 8), seedApproved('bus', 9)]
 }
 
 const questions = [
@@ -74,8 +74,8 @@ const assignments = [
   { id: 'as2', title: 'Pressure around you', instructions: 'Find two things at home where a smaller area makes the pressure bigger. Describe each in one sentence.', topic: 'force-2', prerequisite: null, due: 1, students: ['ES-03', 'ES-04'], done: { 'ES-03': 'A knife has a thin edge, so it presses hard on a small area. The strap of my school bag hurts more when it is thin.' } as Record<string, string> },
 ]
 
-/** Fills an empty database. Does nothing if there is already a teacher. `heartApproved` gives students the heart lesson from the start. */
-export async function seed(db: Database, identity: Identity, { email = DEMO_EMAIL, password, heartApproved = false }: { email?: string; password: string; heartApproved?: boolean }): Promise<boolean> {
+/** Fills an empty database. Does nothing if there is already a teacher. `moreApproved` gives students the heart lesson from the start, and the speed lesson that Concept Rescue takes *Distance* from. */
+export async function seed(db: Database, identity: Identity, { email = DEMO_EMAIL, password, moreApproved = false }: { email?: string; password: string; moreApproved?: boolean }): Promise<boolean> {
   if ((await db.query('select 1 from teachers limit 1')).length) return false
   // The account may be left over from a run that stopped halfway.
   const id = (await identity.check(email, password)) ?? (await identity.create(email, password))
@@ -87,7 +87,7 @@ export async function seed(db: Database, identity: Identity, { email = DEMO_EMAI
       for (const [k, l] of c.lessons.entries()) await sql.query('insert into topics (id, chapter_id, position, title) values ($1, $2, $3, $4)', [l.id, c.id, k + 1, l.title])
     }
     const by = { ...teacher, status: 'Active' as const, createdAt: null }
-    for (const map of seedMaps(heartApproved)) {
+    for (const map of seedMaps(moreApproved)) {
       await addMap(sql, map, id)
       await addReport(sql, map, 'EchoShala', 'not set up', null)
       const v = map.versions[0]
