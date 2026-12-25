@@ -264,8 +264,6 @@ export const en = {
   'review.reject': 'Reject',
   'review.request': 'Request changes',
   'review.approve': 'Approve',
-  'review.submit': 'Submit for approval',
-  'review.submitted': 'Submitted for approval',
   'review.submittedBy': 'Submitted for approval by {name} on {time}.',
   'review.history': 'History ({versions})',
   'review.drafted': 'Drafted {time} by {model}',

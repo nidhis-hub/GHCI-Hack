@@ -208,7 +208,6 @@ function Workspace({ detail, onDetail }: { detail: Detail; onDetail: (detail: De
                 <p className="min-w-56 flex-1 text-sm text-muted">{openFlags(section) > 0 ? t('review.fixFlags') : ready ? t('review.allVerified') : ''}</p>
                 <Button variant="danger" disabled={busy} onClick={() => setDialog('reject')}>{t('review.reject')}</Button>
                 <Button disabled={busy} onClick={() => setDialog('changes')}>{t('review.request')}</Button>
-                {!version.submittedAt && marked.length === 0 && <Button disabled={busy} onClick={() => void run('submit', {}, 'review.submitted')}>{t('review.submit')}</Button>}
                 <Button variant={ready ? 'primary' : 'secondary'} disabled={busy || !ready} onClick={() => setDialog('approve')}>{t('review.approve')}</Button>
               </>
             )}

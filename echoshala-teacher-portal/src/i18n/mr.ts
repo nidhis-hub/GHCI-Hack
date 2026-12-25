@@ -254,8 +254,6 @@ export const mr: Record<Key, string> = {
   'review.reject': 'नामंजूर करा',
   'review.request': 'बदल मागवा',
   'review.approve': 'मंजूर करा',
-  'review.submit': 'मंजुरीसाठी पाठवा',
-  'review.submitted': 'मंजुरीसाठी पाठवले',
   'review.submittedBy': '{name} यांनी {time} रोजी मंजुरीसाठी पाठवले.',
   'review.history': 'इतिहास ({versions})',
   'review.drafted': '{time} रोजी {model} ने मसुदा तयार केला',
