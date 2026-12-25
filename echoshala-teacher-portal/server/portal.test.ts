@@ -9,7 +9,10 @@ import { chapters } from './data/chapters.ts'
 import { mockSignUps, toRegistration } from './data/registrations.ts'
 import { samples } from './data/samples.ts'
 import { DEMO_EMAIL, DEMO_PASSWORD, seed } from './data/seed.ts'
+import { embedded } from './db/database.ts'
 import { migrate } from './db/migrate.ts'
+import { localIdentity } from './identity.ts'
+import { publishedMaps } from './repositories/maps.ts'
 import { addCompletion, register } from './repositories/students.ts'
 import { demoId } from './data/ids.ts'
 import { ES, addSecondTeacher, latest, map, one, start } from './testing.ts'
@@ -490,4 +493,15 @@ test('migrating and seeding again changes nothing', async (t) => {
   const { db, identity } = await start(t)
   assert.deepEqual(await migrate(db), [])
   assert.equal(await seed(db, identity, { password: DEMO_PASSWORD }), false)
+})
+
+test('the practice data can start with the heart lesson approved', async (t) => {
+  const db = await embedded()
+  t.after(() => db.close())
+  await migrate(db)
+  await seed(db, await localIdentity(db, () => {}), { password: DEMO_PASSWORD, heartApproved: true })
+  const heart = (await publishedMaps(db)).find((m) => m.id === map.heart)
+  assert.equal(heart?.version.status, 'Approved')
+  assert.ok(heart.version.flags.every((f) => f.dismissed))
+  assert.ok(!heart.version.flags.some((f) => f.message.includes('Hindi example')), 'the missing example was added')
 })
