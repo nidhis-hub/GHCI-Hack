@@ -19,7 +19,7 @@ The diagram shows the main path. A version can be rejected at any time before ap
 1. **Create.** In *EchoMaps > New*, choose the chapter and topic and paste the passage. The AI drafts in the background, and a second AI pass and fixed rules check the draft. If a reply does not fit the schema, it is tried again, up to `AI_MAX_ATTEMPTS` times.
 2. **Read the report.** It lists each check. "No problem found" does not mean the lesson is right, and the textbook page is always "Not checked", because only a person can compare it with the book.
 3. **Review.** Work through seven sections. Fix or dismiss each flag, edit where needed, and verify the section. An edit reopens the sections it touches. Unsaved changes are protected.
-4. **Decide.** Approve, reject with a reason, or request changes with a comment for each section. *Submit for approval* tells other teachers, and is optional.
+4. **Decide.** Approve, reject with a reason, or request changes with a comment for each section.
 5. **After approval.** The version is closed and available to students at once. The server builds the lesson script and its recordings. If recording fails, the approval stands and *Make missing recordings* tries again.
 6. **Later changes.** Editing an approved EchoMap starts a new version. Students keep the old one until the new one is approved. *History > Compare versions* shows the differences, and *See every edit* shows old and new values.
 

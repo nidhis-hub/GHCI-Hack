@@ -254,8 +254,6 @@ export const hi: Record<Key, string> = {
   'review.reject': 'अस्वीकार करें',
   'review.request': 'बदलाव माँगें',
   'review.approve': 'स्वीकृत करें',
-  'review.submit': 'स्वीकृति के लिए भेजें',
-  'review.submitted': 'स्वीकृति के लिए भेजा गया',
   'review.submittedBy': '{name} ने {time} को स्वीकृति के लिए भेजा।',
   'review.history': 'इतिहास ({versions})',
   'review.drafted': '{time} को {model} ने मसौदा बनाया',
