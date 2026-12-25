@@ -495,13 +495,18 @@ test('migrating and seeding again changes nothing', async (t) => {
   assert.equal(await seed(db, identity, { password: DEMO_PASSWORD }), false)
 })
 
-test('the practice data can start with the heart lesson approved', async (t) => {
+test('the practice data can start with the heart and speed lessons approved', async (t) => {
   const db = await embedded()
   t.after(() => db.close())
   await migrate(db)
-  await seed(db, await localIdentity(db, () => {}), { password: DEMO_PASSWORD, heartApproved: true })
-  const heart = (await publishedMaps(db)).find((m) => m.id === map.heart)
+  await seed(db, await localIdentity(db, () => {}), { password: DEMO_PASSWORD, moreApproved: true })
+  const published = await publishedMaps(db)
+  const heart = published.find((m) => m.id === map.heart)
   assert.equal(heart?.version.status, 'Approved')
   assert.ok(heart.version.flags.every((f) => f.dismissed))
   assert.ok(!heart.version.flags.some((f) => f.message.includes('Hindi example')), 'the missing example was added')
+  const speed = published.find((m) => m.id === demoId('speed'))
+  assert.equal(speed?.version.status, 'Approved')
+  assert.deepEqual(speed.version.flags, [])
+  assert.ok(speed.version.content.prerequisites.items.some((p) => /distance/i.test(JSON.stringify(p))), 'Concept Rescue can teach Distance')
 })

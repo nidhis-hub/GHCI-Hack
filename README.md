@@ -85,8 +85,9 @@ Open http://localhost:5174. Choose a language and how you use your device, then 
 
 1. As a student, open *Distance-time graph of a bus* and hear the whole graph.
 2. Open *Structure of the heart* and explore its four chambers part by part.
-3. As the teacher, open *Water level in a well*. The checker has found a wrong number, planted for this demonstration.
-4. Fix it, verify each section and approve the lesson. It then appears for the student.
+3. In the bus lesson, choose *Check yourself* and give the same wrong answer twice. Concept Rescue teaches the missing idea, then brings you back.
+4. As the teacher, open *Water level in a well*. The checker has found a wrong number, planted for this demonstration.
+5. Fix it, verify each section and approve the lesson. It then appears for the student.
 
 To use a real AI provider or a hosted database, see the [Teacher Portal guide](echoshala-teacher-portal/README.md).
 

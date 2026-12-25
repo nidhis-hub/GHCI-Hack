@@ -15,7 +15,7 @@ if (hosted) {
   if (pending.length) throw new Error(`The database is not up to date. Run: npm run db:migrate (waiting: ${pending.join(', ')})`)
 } else {
   await migrate(db)
-  await seed(db, identity, { password: env.TEACHER_PASSWORD || DEMO_PASSWORD, heartApproved: true })
+  await seed(db, identity, { password: env.TEACHER_PASSWORD || DEMO_PASSWORD, moreApproved: true })
   await seedPins(db, identity)
 }
 
