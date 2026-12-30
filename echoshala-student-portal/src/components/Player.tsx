@@ -27,6 +27,9 @@ export function Player({ sections, lesson, index, onIndex }: { sections: Section
   const s = sections[at]
   const keyOf = (i: number) => `lesson:${sections[i].id}`
   const mine = state.channel === 'lesson' && state.key === keyOf(at)
+  const playing = mine && state.status === 'speaking'
+  // Set aside while a control's name is spoken, or paused by the student.
+  const paused = audio.heldKey() === keyOf(at) || (mine && state.status === 'paused')
   const body = t(s[detail])
   /** One piece of a section: its recording, or its sentences for the device's voice. */
   const piece = (x: Section, part: 'title' | 'short' | 'detailed' | 'example', text: string): Chunk[] => {
@@ -48,7 +51,7 @@ export function Player({ sections, lesson, index, onIndex }: { sections: Section
   }
   const move = (i: number) => { if (i >= 0 && i < sections.length) play(i) }
   const story = () => { learn.used(lesson, 'story'); audio.play({ channel: 'explain', chunks: piece(s, 'example', t(s.example)) }) }
-  const toggle = () => (mine && state.status === 'speaking' ? audio.pause() : mine && state.status === 'paused' ? audio.resume() : play(at))
+  const toggle = () => (playing ? audio.pause() : paused ? audio.resume() : play(at))
   const rate = (r: number) => changeSettings({ lessonRate: r })
   useGuideLayer({ actions: S.a.map((a) => t(a)), commands: { start: () => play(at), next: () => move(at + 1), previous: () => move(at - 1), repeat: () => play(at), explain: story, shorter: () => changeSettings({ detail: 'short' }), longer: () => changeSettings({ detail: 'detailed' }) } })
 
@@ -61,7 +64,7 @@ export function Player({ sections, lesson, index, onIndex }: { sections: Section
         {s.term && <span className="text-muted">{t(S.term)} <span lang="en" className="font-medium text-heading">{s.term}</span></span>}
       </p>
       <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-        <Button variant="primary" className="col-span-2 sm:min-w-48" onClick={toggle}>{mine && state.status === 'speaking' ? <Pause aria-hidden className="size-5" /> : <Play aria-hidden className="size-5" />}{mine && state.status === 'speaking' ? t(C.pause) : mine && state.status === 'paused' ? t(C.resume) : t(S.play)}</Button>
+        <Button variant="primary" data-pause={playing || undefined} className="col-span-2 sm:min-w-48" onClick={toggle}>{playing ? <Pause aria-hidden className="size-5" /> : <Play aria-hidden className="size-5" />}{playing ? t(C.pause) : paused ? t(C.resume) : t(S.play)}</Button>
         <Button disabled={at === 0} onClick={() => move(at - 1)}><SkipBack aria-hidden className="size-5" />{t(S.prev)}</Button>
         <Button disabled={at === sections.length - 1} onClick={() => move(at + 1)}>{t(S.next)}<SkipForward aria-hidden className="size-5" /></Button>
         <Button onClick={() => play(at)}><RotateCcw aria-hidden className="size-5" />{t(S.replay)}</Button>

@@ -3,6 +3,7 @@
 import { useEffect, useId } from 'react'
 import { audio, say } from '../audio/index.ts'
 import { settingsStore } from '../state/settings.ts'
+import { arrive } from './navigate.ts'
 import type { Command } from './commands.ts'
 
 export type Commands = Partial<Record<Command, () => void>>
@@ -38,7 +39,7 @@ export function usePage(next: Page & { view: string }) {
     audio.leavePage()
     const hello = greeting
     // With a screen reader, focus moves to the heading and TalkBack reads it and the introduction.
-    if (settingsStore.get().mode !== 'reader') say('guidance', `${hello ? `${hello} ` : ''}${page.title}. ${page.intro}`)
+    if (settingsStore.get().mode !== 'reader') say('guidance', `${hello ? `${hello} ` : ''}${page.title}. ${page.intro} ${arrive()}`)
     else if (hello) say('guidance', hello)
     const t = setTimeout(() => { greeting = '' }, 200)
     return () => { clearTimeout(t); audio.leavePage() }

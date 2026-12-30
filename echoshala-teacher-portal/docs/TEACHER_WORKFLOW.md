@@ -49,5 +49,4 @@ The numbers can be changed with `LEARNING_RULES`. A teacher can agree or choose 
 
 ## Work and questions
 
-- **Assign Work:** choose a topic, an optional earlier topic to revise, instructions, a date and students. A student who has handed in work cannot be removed.
 - **Student Questions:** search or filter, reply as often as needed, then mark as resolved. The AI does not answer these questions.

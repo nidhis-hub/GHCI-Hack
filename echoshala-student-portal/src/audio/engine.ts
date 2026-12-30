@@ -3,6 +3,7 @@ import type { Language } from '../content/types.ts'
 import { settingsStore } from '../state/settings.ts'
 import { openRecording, type Recording } from '../services/recordings.ts'
 import type { Chunk, CueName, Engine, Spot } from './manager.ts'
+import { pronounce } from './pronounce.ts'
 import { sentences } from './sentences.ts'
 
 const synth: SpeechSynthesis | undefined = window.speechSynthesis
@@ -29,7 +30,7 @@ function speak(text: string, lang: Language, rate: number, done: (r: 'ended' | '
   if (!synth) { const t = window.setTimeout(() => done('ended'), 0); return () => clearTimeout(t) }
   // iPhones stay silent without saying so, so this is checked before speaking.
   if (navigator.userActivation && !navigator.userActivation.hasBeenActive) { done('blocked'); return () => {} }
-  const u = new SpeechSynthesisUtterance(text)
+  const u = new SpeechSynthesisUtterance(pronounce(text))
   const { voice } = findVoice(lang)
   if (voice) u.voice = voice
   u.lang = voice?.lang ?? `${lang}-IN`
@@ -51,7 +52,14 @@ function speak(text: string, lang: Language, rate: number, done: (r: 'ended' | '
 }
 
 /** If the recording cannot be played, for example offline, the device's voice reads the same words. */
-function playRecording(recording: Recording, text: string, lang: Language, rate: number, done: (r: 'ended' | 'blocked') => void) {
+/** The whole file is loaded first, because a saved copy can only be handed over whole. */
+async function openFile(url: string) {
+  const answer = await fetch(url)
+  if (!answer.ok) throw new Error(String(answer.status))
+  const local = URL.createObjectURL(await answer.blob())
+  return { url: local, close: () => URL.revokeObjectURL(local) }
+}
+function playRecording(recording: Recording | string, text: string, lang: Language, rate: number, done: (r: 'ended' | 'blocked') => void) {
   const player = new Audio()
   let cut = () => player.pause()
   let over = false
@@ -65,7 +73,7 @@ function playRecording(recording: Recording, text: string, lang: Language, rate:
     const next = (i: number) => { if (i >= parts.length) finish('ended'); else cut = speak(parts[i], lang, rate, (r) => { if (r === 'blocked') finish(r); else if (!over) next(i + 1) }) }
     next(0)
   }
-  void openRecording(recording).then((file) => {
+  void (typeof recording === 'string' ? openFile(recording) : openRecording(recording)).then((file) => {
     close = file.close
     if (over) return close()
     player.onended = () => finish('ended')
@@ -73,7 +81,7 @@ function playRecording(recording: Recording, text: string, lang: Language, rate:
     player.src = file.url
     player.defaultPlaybackRate = player.playbackRate = rate
     player.play().catch((e: unknown) => { if (e instanceof DOMException && e.name === 'NotAllowedError') finish('blocked'); else read() })
-  })
+  }).catch(read)
   return () => { over = true; cut(); close() }
 }
 
@@ -123,6 +131,7 @@ const CUES: Record<CueName, { type: OscillatorType; beats: number[]; length: num
   valve: { type: 'triangle', beats: [0, 0.09], length: 0.05, loud: 0.24 },
   vessel: { type: 'triangle', beats: [0], length: 0.2, loud: 0.2, bend: 1.5 },
   outside: { type: 'sine', beats: [0], length: 0.12, loud: 0.2, hz: 110 },
+  select: { type: 'sine', beats: [0, 0.07], length: 0.07, loud: 0.2, hz: 880 },
   off: { type: 'sawtooth', beats: [0], length: 0.1, loud: 0.07, hz: 140 },
 }
 function cue(name: CueName, at: Spot, volume: number): number {
@@ -163,5 +172,5 @@ function cueChunk(name: CueName, at: Spot, done: (r: 'ended' | 'blocked') => voi
 
 export const browserEngine: Engine = {
   cue, hum,
-  play: (chunk: Chunk, rate, done) => ('text' in chunk ? (chunk.recording ? playRecording(chunk.recording, chunk.text, chunk.lang, rate, done) : speak(chunk.text, chunk.lang, rate, done)) : 'cue' in chunk ? cueChunk(chunk.cue, chunk.at, done) : tone(chunk.hz, chunk.ms, done)),
+  play: (chunk: Chunk, rate, done) => ('text' in chunk ? (chunk.recording || chunk.file ? playRecording((chunk.file ?? chunk.recording)!, chunk.text, chunk.lang, rate, done) : speak(chunk.text, chunk.lang, rate, done)) : 'cue' in chunk ? cueChunk(chunk.cue, chunk.at, done) : tone(chunk.hz, chunk.ms, done)),
 }

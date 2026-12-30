@@ -47,7 +47,7 @@ export function DashboardPage() {
           ))}
         </ul>
         <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2">
-          {([['teach.students', data.totals.students], ['dash.chapters', data.totals.chapters], ['dash.topics', data.totals.topics], ['dash.assignments', data.openAssignments]] as const).map(([label, n]) => (
+          {([['teach.students', data.totals.students], ['dash.chapters', data.totals.chapters], ['dash.topics', data.totals.topics]] as const).map(([label, n]) => (
             <div key={label} className="flex items-baseline gap-2"><dt className="text-muted">{t(label)}</dt><dd className="text-xl font-semibold text-heading">{n}</dd></div>
           ))}
         </dl>

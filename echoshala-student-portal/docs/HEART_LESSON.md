@@ -2,10 +2,28 @@
 
 The full requirements are in [the specification](HEART_DIAGRAM_SPEC.md).
 
+## The four layers
+
+The chapter teaches one drawing in stages. Later parts are not drawn, named in the list or mentioned until their layer.
+
+| Layer | New in the picture | The student learns |
+|---|---|---|
+| 1. The four chambers | Chambers and their walls | 4 chambers |
+| 2. The valves | Valves, and faint tube ends where two of them lead | 4 valves, from left to right |
+| 3. The major blood vessels | Vessels | 7 vessels. The main pulmonary artery is named, but not counted |
+| 4. The whole heart | Everything | The blood's journey in 12 steps, and all 15 structures together |
+
+- Each layer introduces itself aloud and ends with a short check. Nothing is locked.
+- Only the parts of the chosen layer answer to touch. Parts of earlier layers stay in the picture, pale and silent. The layer switch is just above the picture.
+- The walls, the septa and the full quiz are under **Extra**, outside the layers.
+- The step is complete once all 15 structures have been met. Following the blood to its end meets them all.
+- The audio lesson has the same four sections, made from the same words, and then the heartbeat.
+
 ## Where things are
 
 | Part | File |
 |---|---|
+| The four layers and the twelve steps | `echoshala-teacher-portal/shared/heartLayers.ts` |
 | All facts, shapes, connections and questions | `echoshala-teacher-portal/shared/heart.ts` |
 | Marathi and Hindi descriptions | `echoshala-teacher-portal/shared/heartWords.ts` |
 | Tactile pages | `echoshala-teacher-portal/shared/heartTactile.ts`, saved in [`docs/heart`](../../echoshala-teacher-portal/docs/heart) |
@@ -14,14 +32,14 @@ The full requirements are in [the specification](HEART_DIAGRAM_SPEC.md).
 | Buttons and instructions | `src/explore/heart/words.ts` |
 | [Translations to review](HEART_TRANSLATIONS_REVIEW.md) | Made by `npm run heart:files` |
 
-The new screens open only when an approved lesson has all 24 parts. A lesson approved earlier, with four chambers, keeps its content and gets the new drawing. To get everything, a teacher must approve a new version. A new practice database already has it.
+The layers open only when an approved lesson has all 22 parts. A lesson approved earlier, with four chambers or with 24 parts, keeps its content and gets the drawing. To get everything, a teacher must approve a new version. A new practice database already has it.
 
 ## Simplifications in the drawing
 
 A real heart is not flat, so no single slice shows all of this. A science teacher should check these choices:
 
-1. The top of the right ventricle and the pulmonary valve cover much of the aorta's root, along with the base of the pulmonary trunk.
-2. The pulmonary valve is slightly to the viewer's left of the aortic valve. In a real heart it is usually to the viewer's right.
+1. The top of the right ventricle and the pulmonary valve cover much of the aorta's root, along with the base of the main pulmonary artery.
+2. In the picture, the pulmonary valve is slightly to the left of the aortic valve. In a real heart it is usually to the right.
 3. The aorta's branches to the head and arms, and the heart's own coronary arteries, are left out.
 4. Vessels are straightened, and front and back parts are shown in one flat picture.
 

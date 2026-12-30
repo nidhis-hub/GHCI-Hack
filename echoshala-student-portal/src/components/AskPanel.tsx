@@ -1,23 +1,21 @@
-import { Mic, Send, Volume2 } from 'lucide-react'
+import { Send, Volume2 } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { say } from '../audio/index.ts'
 import { L } from '../content/types.ts'
 import { useT } from '../i18n/index.ts'
 import { messageOf } from '../services/api.ts'
-import { useConfig } from '../services/config.ts'
 import { newId } from '../services/ids.ts'
 import { useOnline } from '../services/online.ts'
 import { ask, sendToTeacher, useQuestions } from '../services/questions.ts'
 import type { AskedQuestion } from '../shared.ts'
-import { dictate } from '../voice/dictation.ts'
-import { earFor } from '../voice/recognition.ts'
 import { Button } from './ui/Button.tsx'
+import { SpeakIt } from './ui/SpeakIt.tsx'
 import { Panel } from './ui/bits.tsx'
 
 const S = {
   title: L('Ask a question', 'प्रश्न विचारा', 'प्रश्न पूछो'), label: L('Your question about this lesson', 'या धड्याबद्दल तुमचा प्रश्न', 'इस पाठ के बारे में तुम्हारा प्रश्न'),
   hint: L('If your teacher’s approved lesson has the answer, you get it at once. Otherwise your question goes to your teacher.', 'शिक्षकांनी मंजूर केलेल्या धड्यात उत्तर असेल तर ते लगेच मिळते. नसेल तर प्रश्न शिक्षकांकडे जातो.', 'शिक्षक के मंज़ूर किए पाठ में उत्तर हो तो वह तुरंत मिलता है। नहीं तो प्रश्न शिक्षक के पास जाता है।'),
-  speak: L('Say my question', 'प्रश्न बोलून सांगा', 'प्रश्न बोलकर बताओ'), send: L('Send my question', 'प्रश्न पाठवा', 'प्रश्न भेजो'), sending: L('Sending', 'पाठवत आहे', 'भेज रहे हैं'),
+  send: L('Send my question', 'प्रश्न पाठवा', 'प्रश्न भेजो'), sending: L('Sending', 'पाठवत आहे', 'भेज रहे हैं'),
   took: L('I wrote: {x}. Press Send my question if that is right.', 'मी लिहिले: {x}. बरोबर असेल तर प्रश्न पाठवा दाबा.', 'मैंने लिखा: {x}। सही हो तो प्रश्न भेजो दबाओ।'), empty: L('Type or say your question first.', 'आधी प्रश्न लिहा किंवा बोला.', 'पहले प्रश्न लिखो या बोलो।'),
   offline: L('Asking needs the internet.', 'प्रश्न विचारण्यासाठी इंटरनेट लागते.', 'प्रश्न पूछने के लिए इंटरनेट चाहिए।'),
   approved: L('From your approved lesson:', 'तुमच्या मंजूर धड्यातून:', 'तुम्हारे मंज़ूर पाठ से:'),
@@ -29,7 +27,6 @@ const S = {
 export function AskPanel({ topicId }: { topicId: string }) {
   const t = useT()
   const online = useOnline()
-  const canSpeak = earFor(useConfig().hearing && online) !== null
   const field = useId()
   // Kept until it has arrived, so sending again after a lost connection does not ask twice.
   const [draft, setDraft] = useState(() => ({ id: newId(), text: '' }))
@@ -65,10 +62,9 @@ export function AskPanel({ topicId }: { topicId: string }) {
       <form onSubmit={submit} className="space-y-4">
         <div>
           <label htmlFor={field} className="font-medium">{t(S.label)}</label><p id={`${field}-hint`} className="mb-2 text-sm text-muted">{t(online ? S.hint : S.offline)}</p>
-          <textarea id={field} aria-describedby={`${field}-hint`} rows={2} maxLength={500} className="field" value={draft.text} onChange={(e) => setDraft({ id: newId(), text: e.target.value })} />
+          <SpeakIt name={t(S.label)} onHeard={(text) => { setDraft({ id: newId(), text: text.slice(0, 500) }); say('feedback', t(S.took, { x: text })) }}><textarea id={field} aria-describedby={`${field}-hint`} rows={2} maxLength={500} className="field pr-16" value={draft.text} onChange={(e) => setDraft({ id: newId(), text: e.target.value })} /></SpeakIt>
         </div>
         <div className="flex flex-wrap gap-3">
-          {canSpeak && <Button onClick={() => dictate((text) => { setDraft({ id: newId(), text: text.slice(0, 500) }); say('feedback', t(S.took, { x: text })) })}><Mic aria-hidden className="size-5" />{t(S.speak)}</Button>}
           <Button type="submit" variant="primary" disabled={busy || !online}><Send aria-hidden className="size-5" />{t(busy ? S.sending : S.send)}</Button>
         </div>
       </form>

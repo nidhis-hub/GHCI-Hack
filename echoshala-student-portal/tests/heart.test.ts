@@ -16,9 +16,9 @@ test('blood takes the one right path, and every way round is complete', () => {
   const routes: string[][] = []
   const walk = (id: string, path: string[]) => { for (const to of flowsOutOf(id)) if (to === 'body') routes.push([...path, to]); else walk(to, [...path, to]) }
   walk('body', ['body'])
-  assert.equal(routes.length, 2 * 2 * 4)
+  assert.equal(routes.length, 2 * 2 * 2)
   for (const r of routes) assert.deepEqual(r.map(kinds), ['body', 'venae cavae', 'right-atrium', 'tricuspid-valve', 'right-ventricle', 'pulmonary-valve', 'pulmonary-trunk', 'pulmonary artery', 'lungs', 'pulmonary veins', 'left-atrium', 'mitral-valve', 'left-ventricle', 'aortic-valve', 'aorta', 'body'])
-  assert.equal(flowsInto('left-atrium').length, 4)
+  assert.equal(flowsInto('left-atrium').length, 2)
   for (const id of FLOW.flat()) assert.ok(id === 'body' || id === 'lungs' || partById(id), id)
 })
 test('oxygen is poor before the lungs and rich after them', () => {
@@ -29,9 +29,9 @@ test('oxygen is poor before the lungs and rich after them', () => {
   assert.deepEqual(HEART.filter((p) => !seen.has(p.id)).map((p) => p.kind).filter((k) => k !== 'wall' && k !== 'septum'), [])
 })
 test('every part is complete, has its own letter, and lies next to something', () => {
-  assert.equal(HEART.length, 24)
-  assert.equal(new Set(HEART.map((p) => p.letter)).size, 24)
-  assert.equal(new Set(HEART.map((p) => p.id)).size, 24)
+  assert.equal(HEART.length, 22)
+  assert.equal(new Set(HEART.map((p) => p.letter)).size, 22)
+  assert.equal(new Set(HEART.map((p) => p.id)).size, 22)
   for (const p of HEART) {
     for (const s of [p.name.en, p.name.mr, p.name.hi, p.position.en, p.short.en, p.long.en, p.touch.en, p.label.en]) assert.ok(s.trim(), p.id)
     assert.ok(relationsOf(p.id).length, p.id)
@@ -58,7 +58,7 @@ test('the approved lesson carries every part, and each has a source in the passa
   assert.deepEqual(runRules(lesson.content, lesson.passage).filter((f) => f.section === 'diagrams').map((f) => `${f.itemName}: ${f.message}`), [])
   const d = asLesson()
   assert.equal(d.art, 'heart')
-  assert.equal(d.parts.length, 24)
+  assert.equal(d.parts.length, 22)
   assert.deepEqual(d.parts.filter((p) => p.main).map((p) => p.name.en), ['Right atrium', 'Right ventricle', 'Left atrium', 'Left ventricle'])
   assert.equal(d.parts[0].name.hi, 'दायाँ अलिंद')
 })
@@ -66,6 +66,8 @@ test('older heart lessons keep the drawing, and a teacher’s own words and othe
   const four = heartDiagram().parts.slice(0, 4).map((p, i) => ({ ...p, id: `p${i + 1}`, function: 'My own words.' }))
   const d = asLesson(four)
   assert.deepEqual([d.art, d.parts[0].id, d.parts[0].shape, d.parts[0].job], ['heart', 'p1', 'right-atrium', 'My own words'])
+  // Approved before the veins were taught in pairs: it still gets the drawing.
+  assert.equal(isHeart(['Pulmonary trunk', 'Right upper pulmonary vein', 'Left lower pulmonary vein', 'Aorta']), true)
   const pump = samples.find((s) => s.key === 'pump')!.content.diagrams.items[0].parts.map((p) => p.label)
   assert.equal(isHeart(pump), false)
   assert.equal(isHeart([]), false)

@@ -1,5 +1,7 @@
 # Heart diagram: implementation specification
 
+> The chapter was later reorganised into four layers, taught from the project owner's reference chapter. Where this document differs, for example on listing parts by side, on 24 parts or on the pulmonary trunk's name, [the lesson's description](HEART_LESSON.md) is current.
+
 This combines the original heart diagram brief with the later refinements. Nothing from the original has been removed. Where a refinement touches an original requirement, section 16 says how the two fit together.
 
 ## 1. Purpose

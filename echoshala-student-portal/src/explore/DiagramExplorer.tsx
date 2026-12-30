@@ -10,6 +10,7 @@ import { learn } from '../learning/record.ts'
 import { vibrate } from '../services/haptics.ts'
 import { useSettings } from '../state/settings.ts'
 import { useGuideLayer } from '../voice/guide.ts'
+import { claimed, onPhone, scrolling } from '../voice/navigate.ts'
 import { Art } from './art.tsx'
 
 const S = {
@@ -23,6 +24,7 @@ const S = {
   end: L('You have met every part. Now try the activity below.', 'सर्व भाग झाले. आता खालील कृती करून पाहा.', 'सब भाग हो गए। अब नीचे की गतिविधि करके देखो।'),
   touch: L('Explore with your finger', 'बोटाने शोधा', 'उँगली से खोजो'), leave: L('Leave finger exploring', 'बोटाने शोधणे बंद करा', 'उँगली से खोजना बंद करो'),
   touchHow: L('Finger exploring is on. Move one finger slowly over the picture to hear each part. Tap twice quickly to hear more.', 'बोटाने शोधणे सुरू आहे. चित्रावर एक बोट हळू फिरवा आणि प्रत्येक भाग ऐका. अधिक ऐकण्यासाठी पटकन दोनदा टॅप करा.', 'उँगली से खोजना चालू है। चित्र पर एक उँगली धीरे घुमाओ और हर भाग सुनो। ज़्यादा सुनने के लिए जल्दी से दो बार टैप करो।'),
+  touchAlways: L('Move one finger slowly over the picture to hear each part. Tap twice quickly to hear more.', 'चित्रावर एक बोट हळू फिरवा आणि प्रत्येक भाग ऐका. अधिक ऐकण्यासाठी पटकन दोनदा टॅप करा.', 'चित्र पर एक उँगली धीरे घुमाओ और हर भाग सुनो। ज़्यादा सुनने के लिए जल्दी से दो बार टैप करो।'),
   touchReader: L('TalkBack and VoiceOver use your touches themselves, so finger exploring may not work while they are on. EchoShala never turns them off. The Next part and Previous part buttons give you everything.', 'टॉकबॅक आणि व्हॉइसओव्हर तुमचे स्पर्श स्वतः वापरतात, म्हणून ते सुरू असताना बोटाने शोधणे चालणार नाही. इकोशाला ते कधीही बंद करत नाही. पुढचा भाग आणि मागचा भाग या बटणांनी सर्व काही मिळते.', 'टॉकबैक और वॉइसओवर तुम्हारे स्पर्श खुद इस्तेमाल करते हैं, इसलिए उनके चालू रहते उँगली से खोजना शायद न चले। इकोशाला उन्हें कभी बंद नहीं करता। अगला भाग और पिछला भाग बटनों से सब कुछ मिलता है।'),
   activity: L('Activity: which part is it?', 'कृती: हा कोणता भाग?', 'गतिविधि: यह कौन सा भाग है?'), begin: L('Start the activity', 'कृती सुरू करा', 'गतिविधि शुरू करो'),
   ask: L('Which part does this? {job}.', 'हे कोणता भाग करतो? {job}.', 'यह कौन सा भाग करता है? {job}।'),
@@ -57,6 +59,9 @@ export function DiagramExplorer({ diagram: d, lesson, onExplored }: { diagram: D
   const [met, setMet] = useState<string[]>([])
   const [finger, setFinger] = useState(false)
   const [quiz, setQuiz] = useState<number | null>(null)
+  // In "Speak everything" a finger always explores, so there is nothing to turn on.
+  const always = mode === 'voice'
+  const takes = (e: PointerEvent) => (finger || (always && e.pointerType !== 'mouse')) && (e.pointerType === 'mouse' || (e.isPrimary && !scrolling() && !claimed()))
   const under = useRef<string | null>(null)
   const lastTap = useRef(0)
   const part: DiagramPart | undefined = d.parts[at]
@@ -89,6 +94,7 @@ export function DiagramExplorer({ diagram: d, lesson, onExplored }: { diagram: D
     else audio.stop()
   }
   function move(e: PointerEvent) {
+    if (!takes(e)) return
     const id = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-part]')?.getAttribute('data-part') ?? null
     if (id === under.current) return
     under.current = id
@@ -99,6 +105,7 @@ export function DiagramExplorer({ diagram: d, lesson, onExplored }: { diagram: D
     audio.play({ channel: 'explain', chunks: speech(`${t(d.parts[i].name)}.`) })
   }
   function down(e: PointerEvent) {
+    if (!takes(e)) return
     move(e)
     const now = Date.now()
     const p = d.parts.find((x) => x.id === under.current)
@@ -112,12 +119,13 @@ export function DiagramExplorer({ diagram: d, lesson, onExplored }: { diagram: D
       <div className="panel grid gap-6 p-5 sm:p-6 lg:grid-cols-2">
         <div>
           {/* Taps on the picture are a shortcut. The buttons do the same and more. */}
-          <div data-direct onPointerDown={finger ? down : undefined} onPointerMove={finger ? move : undefined} onPointerLeave={() => { under.current = null }}
+          <div data-direct data-pad-on={finger || always ? '' : undefined} onPointerDown={down} onPointerMove={move} onPointerLeave={() => { under.current = null }}
             onClick={finger ? undefined : (e) => { const id = (e.target as Element).closest('[data-part]')?.getAttribute('data-part'); const i = d.parts.findIndex((p) => p.id === id); if (i >= 0) meet(i) }}
             className={`rounded-2xl bg-canvas p-3 ${finger ? 'touch-none outline-4 outline-cyan' : ''}`}>
             <Art art={d.art} parts={d.parts} current={part?.id ?? null} />
           </div>
-          <Button className="mt-3 w-full" aria-pressed={finger} onClick={() => setFingerMode(!finger)}><Hand aria-hidden className="size-5" />{t(finger ? S.leave : S.touch)}</Button>
+          {!(always && onPhone) && <Button className="mt-3 w-full" aria-pressed={finger} onClick={() => setFingerMode(!finger)}><Hand aria-hidden className="size-5" />{t(finger ? S.leave : S.touch)}</Button>}
+          {always && onPhone && <p className="mt-2 text-sm text-muted">{t(S.touchAlways)}</p>}
           {(finger || mode === 'reader') && <p className="mt-2 text-sm text-muted">{finger ? t(S.touchHow) : ''} {mode === 'reader' ? t(S.touchReader) : ''}</p>}
         </div>
         <div className="space-y-5">

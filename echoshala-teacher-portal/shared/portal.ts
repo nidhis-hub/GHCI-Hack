@@ -8,7 +8,6 @@ export type Language = (typeof LANGUAGES)[number]
 export const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', mr: 'मराठी', hi: 'हिन्दी' }
 const language = z.enum(LANGUAGES)
 const when = z.string().describe('ISO 8601 date and time')
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
 export const GRADES = ['Class 8', 'Class 9', 'Class 10'] as const
 export type Grade = (typeof GRADES)[number]
@@ -131,21 +130,6 @@ export const studentLearningSchema = z.object({
 })
 export type StudentLearning = z.infer<typeof studentLearningSchema>
 
-// ---- Assignments ----
-export const assignmentInputSchema = z.object({
-  title: z.string().trim().min(1).max(120), instructions: z.string().trim().min(1).max(3000), topicId: z.uuid(), prerequisiteTopicId: z.uuid().nullable().default(null),
-  dueOn: day.nullable().default(null), studentIds: z.array(z.uuid()).min(1).max(200),
-})
-export type AssignmentInput = z.input<typeof assignmentInputSchema>
-export const assignmentSchema = z.object({
-  id: z.string(), title: z.string(), instructions: z.string(), topicId: z.string(), topic: z.string(), prerequisiteTopicId: z.string().nullable(), prerequisite: z.string().nullable(),
-  dueOn: day.nullable(), status: z.enum(['Open', 'Closed']), synthetic: z.boolean(), createdAt: when, updatedAt: when,
-  students: z.array(z.object({ id: z.string(), alias: z.string(), submittedAt: when.nullable().describe('Null while the work is pending') })),
-})
-export type Assignment = z.infer<typeof assignmentSchema>
-export const submissionSchema = z.object({ id: z.string(), studentId: z.string(), alias: z.string(), kind: z.enum(['text', 'voice']), body: z.string().nullable(), at: when })
-export type Submission = z.infer<typeof submissionSchema>
-
 // ---- Questions ----
 export const QUESTION_STATUSES = ['Open', 'Answered', 'Resolved'] as const
 export const questionSchema = z.object({
@@ -162,7 +146,7 @@ export const questionPageSchema = z.object({
 export type QuestionPage = z.infer<typeof questionPageSchema>
 
 // ---- Activity and account ----
-export const ACTIVITY_KINDS = ['security', 'profile', 'settings', 'privacy', 'students', 'echomaps', 'questions', 'assignments'] as const
+export const ACTIVITY_KINDS = ['security', 'profile', 'settings', 'privacy', 'students', 'echomaps', 'questions'] as const
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number]
 export const auditSchema = z.object({
   id: z.string(), at: when, by: z.string(), teacherId: z.string().optional(), kind: z.enum(ACTIVITY_KINDS).optional(), action: z.string(), target: z.string(), detail: z.string(),
@@ -231,6 +215,5 @@ export const dashboardSchema = z.object({
   activity: z.array(recentActivitySchema),
   students: z.array(studentRecordSchema),
   openQuestions: z.number().int(),
-  openAssignments: z.number().int(),
 })
 export type Dashboard = z.infer<typeof dashboardSchema>

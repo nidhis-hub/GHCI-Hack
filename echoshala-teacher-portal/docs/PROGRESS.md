@@ -7,7 +7,7 @@ Updated 23 December 2026.
 | 1 | Database: 30 tables, access rules, demonstration data | Done, locally and on the hosted Supabase project |
 | 2 | API under `/api/v1`: checked input and output, limits, description | Done |
 | 3 | EchoMap drafting, verification reports, edit history, decisions, comparison | Done with stand-in AI |
-| 4 | Lesson building, recordings, students, assignments, questions | Done with stand-in speech |
+| 4 | Lesson building, recordings, students, questions | Done with stand-in speech |
 | 5 | Portal connected, in English, Hindi and Marathi | Done |
 | 6 | Guides, settings and this tracker | Done |
 | 7 | Hosted project: demonstration data and sign-in | Done |
@@ -38,7 +38,7 @@ Updated 23 December 2026.
 | Student Portal in headless Chrome | Sign-in, lessons, all activity kinds, wrong answers to Concept Rescue and back, question and reply, download, offline use, sync, expired session, sign-out. Nine pages in Hindi and Marathi at 390 px |
 | Type check, lint, build | Clean. The build warns that the main script is over 500 kB |
 | `npm audit` | No known problems |
-| Real browser (headless Chrome), desktop | Draft, edit, check again, submit, verify, approve, failed recording and retry, playback, new version, comparison, learning status, assignments, questions, expired session |
+| Real browser (headless Chrome), desktop | Draft, edit, check again, submit, verify, approve, failed recording and retry, playback, new version, comparison, learning status, questions, expired session |
 | Hosted Supabase tables | Identical to the migration file. Browser roles reach nothing, a teacher sees only their own students, approved versions and the log cannot be changed. The recordings bucket is private |
 | Phone width (390 px), Hindi and Marathi | Six pages, nothing wider than the screen |
 
@@ -66,7 +66,7 @@ Updated 23 December 2026.
 | Decision | Reason |
 |---|---|
 | Kept Node's test runner instead of adding Vitest | It already held the tests |
-| Added one page, *Assign Work* | No page existed for it, and the PRD's menu lists it |
+| Removed *Assign Work* | The portal is for following students' progress and reviewing EchoMaps. The project owner asked for it. The database tables are kept but unused |
 | Approved lessons are available as text even if recording fails | A failed recording must not undo an approval |
 | No CORS headers | The portal and API share one address |
 | One migration file instead of two | The hosted database was still empty |

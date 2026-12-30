@@ -49,3 +49,11 @@ const saved = load(SESSION) as StudentMe | null
 export const sessionStore = createStore<StudentMe | null>(saved?.id && saved.code ? saved : null, save(SESSION))
 /** The student ID of someone whose session ended by itself, so the sign-in page can say so. */
 export const expiredStore = createStore<string | null>(null)
+
+const WELCOMED = 'echoshala-welcomed'
+const welcomed = () => { try { return sessionStorage.getItem(WELCOMED) === '1' } catch { return false } }
+/** Every time the app is opened, the language page comes first. Loading the page again in the same tab is not a new opening, so a lesson is not interrupted. */
+export const welcomedStore = createStore(welcomed(), (yes) => { try { sessionStorage.setItem(WELCOMED, yes ? '1' : '') } catch { /* It then comes first after a reload too. */ } })
+/** Nobody is signed in, so the next student may be someone else. They are guided as on a first visit, whatever the last student chose. */
+export const startAfresh = () => { changeSettings({ mode: null, guidance: true }); welcomedStore.set(false) }
+if (!sessionStore.get()) startAfresh()

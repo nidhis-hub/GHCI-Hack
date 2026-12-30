@@ -52,7 +52,7 @@ test('atom counting', () => {
 
 test('every route except the public ones needs a session', async (t) => {
   const { app } = await start(t)
-  for (const url of ['/api/v1/echomaps', '/api/v1/echomaps/filters', `/api/v1/echomaps/${map.bus}`, `/api/v1/audio/${map.bus}`, '/api/v1/jobs/x', '/api/v1/catalogue', '/api/v1/teacher/dashboard', '/api/v1/teacher/students', '/api/v1/teacher/questions', '/api/v1/teacher/assignments', '/api/v1/echomaps/published', '/api/v1/auth/me', '/api/v1/notifications']) {
+  for (const url of ['/api/v1/echomaps', '/api/v1/echomaps/filters', `/api/v1/echomaps/${map.bus}`, `/api/v1/audio/${map.bus}`, '/api/v1/jobs/x', '/api/v1/catalogue', '/api/v1/teacher/dashboard', '/api/v1/teacher/students', '/api/v1/teacher/questions', '/api/v1/echomaps/published', '/api/v1/auth/me', '/api/v1/notifications']) {
     assert.equal((await app.inject({ url })).statusCode, 401, url)
   }
   assert.equal((await app.inject({ url: '/api/v1/echomaps', cookies: { echoshala_session: 'made-up' } })).statusCode, 401)
@@ -429,7 +429,7 @@ test('Row Level Security holds even for a query that forgets to check', async (t
     await tx.query('set local role portal_teacher')
     return tx.query(sql)
   })
-  for (const table of ['student_profiles', 'student_teachers', 'topic_completions', 'learning_sessions', 'progress_events', 'student_concept_mastery', 'student_questions', 'teacher_replies', 'assignments', 'assignment_students', 'assignment_submissions']) {
+  for (const table of ['student_profiles', 'student_teachers', 'topic_completions', 'learning_sessions', 'progress_events', 'student_concept_mastery', 'student_questions', 'teacher_replies']) {
     assert.equal((await as(other.id, `select * from ${table}`)).length, 0, table)
     assert.ok((await as(mine.id, `select * from ${table}`)).length > 0, table)
     assert.equal((await as('', `select * from ${table}`)).length, 0, `${table}, nobody signed in`)

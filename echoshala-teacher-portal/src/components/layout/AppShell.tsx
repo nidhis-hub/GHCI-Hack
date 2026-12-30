@@ -1,4 +1,4 @@
-import { ClipboardList, LayoutDashboard, LogOut, Map, Menu, MessageCircleQuestion, ShieldCheck, SlidersHorizontal, UserRound, Users, X, type LucideIcon } from 'lucide-react'
+import { LayoutDashboard, LogOut, Map, Menu, MessageCircleQuestion, ShieldCheck, SlidersHorizontal, UserRound, Users, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useWords } from '../../hooks/language.ts'
@@ -15,7 +15,6 @@ const links: NavItem[] = [
   ['/', 'nav.dashboard', LayoutDashboard],
   ['/echomaps', 'nav.echomaps', Map],
   ['/students', 'nav.students', Users],
-  ['/assignments', 'nav.assignments', ClipboardList],
   ['/questions', 'nav.questions', MessageCircleQuestion],
   ['/profile', 'nav.profile', UserRound],
 ]

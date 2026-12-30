@@ -1,5 +1,6 @@
 // The rules of exploring the heart, without a screen, so they can be tested.
-import { HEART, VIEW, WALL, flowsInto, flowsOutOf, partById, relationsOf, type HeartPart } from '../../../../echoshala-teacher-portal/shared/heart.ts'
+import { VIEW, WALL, flowsInto, flowsOutOf, partById, relationsOf } from '../../../../echoshala-teacher-portal/shared/heart.ts'
+import { LAYERS, WALLS, type Level } from '../../../../echoshala-teacher-portal/shared/heartLayers.ts'
 
 export type Point = [x: number, y: number]
 export interface Box { x: number; y: number; width: number; height: number }
@@ -14,24 +15,48 @@ export const VIEWS = {
 } satisfies Record<string, Box>
 export type ViewName = keyof typeof VIEWS
 
+// ---- Layers ----
+
+/** One of the four layers, or the walls, which are extra. */
+export type Stage = Level | 'extra'
+export const layerOf = (stage: Stage) => LAYERS.find((l) => l.level === stage)
+/** What this stage teaches, in order. */
+export const taught = (stage: Stage) => layerOf(stage)?.parts ?? WALLS
+/** What a student can open here. */
+export const openable = (stage: Stage) => [...taught(stage), ...(layerOf(stage)?.also ?? [])]
+/** Every picture is the same drawing. A layer leaves out what comes later. */
+export const isDrawn = (stage: Stage, id: string) => { const { kind } = partById(id)!; return stage === 'extra' || (kind === 'valve' ? stage >= 2 : kind === 'vessel' ? stage >= 3 : true) }
+/** Only what this stage teaches answers to touch and has its letter. The rest is a pale, silent background. */
+export const isActive = (stage: Stage, id: string) => openable(stage).includes(id)
+/** What the student has been taught by now. Words about neighbours stay within this. */
+export const known = (stage: Stage, id: string) => partById(id) !== undefined && isDrawn(stage, id) && (stage === 'extra' || !WALLS.includes(id))
+/** Where two valves lead, drawn faintly, before the student learns the vessels. */
+export const STUBS = [{ d: 'M 565 632 C 562.1 523.4 475.5 505.9 470.3 395.5', width: 84, layer: 11, oxygen: 'rich' }, { d: 'M 531 522 C 556.2 481.0 601.6 446.2 625.1 383.6', width: 80, layer: 16, oxygen: 'poor' }] as const
+
+export const viewsOf = (stage: Stage): ViewName[] => (stage === 3 ? ['whole', 'vesselsRight', 'vesselsLeft'] : stage === 4 ? ['whole', 'right', 'left', 'vesselsRight', 'vesselsLeft'] : ['whole', 'right', 'left'])
+
+/** Where blood comes from or goes to next, passing over what this stage has not taught. */
+export function nearby(id: string, way: 'from' | 'to', stage: Stage): string[] {
+  const follow = way === 'to' ? flowsOutOf : flowsInto
+  const found = new Set<string>()
+  const walk = (x: string) => { for (const n of follow(x)) if (!partById(n) || known(stage, n)) found.add(n); else walk(n) }
+  walk(id)
+  return [...found]
+}
+
 // ---- Keyboard ----
 
-export type Side = HeartPart['orientation']['heartSide']
-export const SIDES: Side[] = ['right', 'left', 'middle']
-export const partsOn = (side: Side) => HEART.filter((p) => p.orientation.heartSide === side)
-
-export type Arrow = 'ArrowRight' | 'ArrowLeft' | 'ArrowDown' | 'ArrowUp'
-/** Right follows the blood and Left goes back against it, passing over the lungs or the body.
- * Down and Up go through every part in turn, so nothing is out of reach. */
-export function step(id: string, key: Arrow): { id: string; through: 'lungs' | 'body' | null } {
-  if (key === 'ArrowDown' || key === 'ArrowUp') {
-    const i = HEART.findIndex((p) => p.id === id) + (key === 'ArrowDown' ? 1 : -1)
-    return { id: HEART[(i + HEART.length) % HEART.length].id, through: null }
-  }
-  const follow = key === 'ArrowRight' ? flowsOutOf : flowsInto
-  // No blood flows through a wall, so it leads to the chamber beside it.
-  const next = follow(id)[0] ?? relationsOf(id).find((r) => partById(r.to)?.kind === 'chamber')?.to ?? id
-  return next === 'lungs' || next === 'body' ? { id: follow(next)[0], through: next } : { id: next, through: null }
+export type Arrow = 'ArrowDown' | 'ArrowUp'
+/** Down follows the blood and Up goes back against it, over the parts of this stage. Walls carry no blood, so they go in order.
+ * Left and Right move through the page, here as everywhere. The Next part button reaches every part. */
+export function step(id: string, key: Arrow, stage: Stage): { id: string; through: 'lungs' | 'body' | null } {
+  const list = openable(stage)
+  const follow = key === 'ArrowDown' ? flowsOutOf : flowsInto
+  if (!follow(id).length) { const n = list.length; return { id: list[(list.indexOf(id) + (key === 'ArrowDown' ? 1 : n - 1)) % n], through: null } }
+  let through: 'lungs' | 'body' | null = null
+  let at = id
+  do { at = follow(at)[0]; if (at === 'lungs' || at === 'body') through = at } while (!list.includes(at))
+  return { id: at, through }
 }
 
 // ---- A finger on the picture ----

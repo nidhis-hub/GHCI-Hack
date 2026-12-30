@@ -56,7 +56,7 @@ export function mockLearning(): MockSession[] {
     return { session: { studentId: demoId(code), topicId: demoId(topic), kind: 'rescue', startedAt: new Date(start).toISOString(), endedAt: new Date(start + 8 * 60_000).toISOString(), concept, gap, resolved }, answers: [] }
   }
   return [
-    practice('ES-01', 'life-6', 'Heart chambers', '++-+', 2.4, 'Thinks the atria pump blood to the body'),
+    practice('ES-01', 'life-6', 'Layer 1: The four chambers', '++-+', 2.4, 'Thinks the atria pump blood to the body'),
     practice('ES-01', 'motion-4', 'Velocity', '--+-', 1.6, 'Uses speed and velocity as the same thing'),
     rescue('ES-01', 'motion-4', 'Velocity', 'Distance and displacement', false, 1.5),
     practice('ES-02', 'motion-5', 'Slope of the graph', '+++++', 1.2),

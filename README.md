@@ -84,7 +84,7 @@ Open http://localhost:5174. Choose a language and how you use your device, then 
 **Things to try**
 
 1. As a student, open *Distance-time graph of a bus* and hear the whole graph.
-2. Open *Structure of the heart*. Explore its 24 parts, follow the blood through it, and take the quiz.
+2. Open *Structure of the heart*. Go through its four layers: the chambers, the valves, the blood vessels, and the whole heart, where you follow the blood in twelve steps.
 3. In the bus lesson, choose *Check yourself* and give the same wrong answer twice. Concept Rescue teaches the missing idea, then brings you back.
 4. As the teacher, open *Water level in a well*. The checker has found a wrong number, planted for this demonstration.
 5. Fix it, verify each section and approve the lesson. It then appears for the student.

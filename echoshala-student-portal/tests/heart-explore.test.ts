@@ -2,39 +2,87 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { FLOW, HEART, HEART_QUESTIONS, JOURNEY, WALL, partById, relationsOf } from '../../echoshala-teacher-portal/shared/heart.ts'
+import { samples } from '../../echoshala-teacher-portal/server/data/samples.ts'
+import { FLOW, HEART, HEART_QUESTIONS, WALL, partById } from '../../echoshala-teacher-portal/shared/heart.ts'
+import { JOURNEY, LAYERS, WALLS } from '../../echoshala-teacher-portal/shared/heartLayers.ts'
 import { PLACE, PLACES, tactileHeart, tactileKey } from '../../echoshala-teacher-portal/shared/heartTactile.ts'
 import { files, sections } from '../scripts/heart-files.ts'
 import { AudioManager, type Chunk, type Engine, type Job } from '../src/audio/manager.ts'
-import { SETTLE, SIDES, VIEWS, crossing, knocks, partsOn, pointAt, settle, step, trace, unsettled, wayTo, type Arrow, type Point } from '../src/explore/heart/logic.ts'
-import { heartQuestions, partsAsked } from '../src/explore/heart/questions.ts'
+import { SETTLE, VIEWS, crossing, isActive, isDrawn, knocks, nearby, openable, pointAt, settle, step, taught, trace, unsettled, wayTo, type Point } from '../src/explore/heart/logic.ts'
+import { heartQuestions, partsAsked, stageOf } from '../src/explore/heart/questions.ts'
 
-const reached = (keys: Arrow[], from = 'right-atrium') => {
-  const seen = new Set([from])
-  for (const id of seen) for (const k of keys) seen.add(step(id, k).id)
-  return seen
-}
-
-test('the keyboard reaches every part from any part, and the sides list every part once', () => {
-  for (const p of HEART) assert.equal(reached(['ArrowDown', 'ArrowUp'], p.id).size, HEART.length)
-  assert.deepEqual(SIDES.flatMap(partsOn).map((p) => p.id).sort(), HEART.map((p) => p.id).sort())
-  for (const p of HEART) for (const { to } of relationsOf(p.id)) assert.ok(partById(to))
+const names = (ids: string[]) => ids.map((id) => partById(id)!.name.en)
+test('there are four layers, and each teaches its own parts in order', () => {
+  assert.deepEqual(LAYERS.map((l) => [l.level, l.title.en]), [[1, 'The four chambers'], [2, 'The valves'], [3, 'The major blood vessels'], [4, 'The whole heart']])
+  assert.deepEqual(names(taught(1)), ['Right atrium', 'Right ventricle', 'Left atrium', 'Left ventricle'])
+  assert.deepEqual(names(taught(2)), ['Tricuspid valve', 'Pulmonary valve', 'Aortic valve', 'Mitral valve'])
+  assert.deepEqual(names(taught(3)), ['Superior vena cava', 'Inferior vena cava', 'Right pulmonary artery', 'Left pulmonary artery', 'Right pulmonary veins', 'Left pulmonary veins', 'Aorta'])
+  assert.deepEqual(taught(4), [...taught(1), ...taught(2), ...taught(3)])
+  assert.deepEqual([...openable(4), ...WALLS].sort(), HEART.map((p) => p.id).sort(), 'nothing from the drawing is lost')
+  // The words say "from left to right", so the drawing must agree.
+  const across = taught(2).map((id) => partById(id)!.at[0])
+  assert.deepEqual(across, [...across].sort((a, b) => a - b))
 })
-test('the right arrow goes all the way round with the blood, and says when it passes the lungs or the body', () => {
-  const path = ['right-atrium']
-  const through: (string | null)[] = []
-  do { const s = step(path.at(-1)!, 'ArrowRight'); path.push(s.id); through.push(s.through) } while (!(path.at(-1) === 'right-atrium') && path.length < 40)
-  assert.equal(path.length, 14)
-  assert.deepEqual(through.filter(Boolean), ['lungs', 'body'])
-  for (const p of HEART.filter((x) => x.kind === 'wall' || x.kind === 'septum')) assert.equal(partById(step(p.id, 'ArrowRight').id)!.kind, 'chamber')
+test('a layer’s picture and words leave out what later layers teach', () => {
+  const later = (stage: 1 | 2) => HEART.filter((p) => p.kind === 'vessel' || (stage === 1 && p.kind === 'valve'))
+  for (const stage of [1, 2] as const) for (const p of later(stage)) assert.equal(isDrawn(stage, p.id), false, `${stage} ${p.id}`)
+  for (const p of HEART) { assert.ok(isDrawn(4, p.id)); assert.ok(isDrawn('extra', p.id)) }
+  // Only the layer's own parts answer to touch.
+  for (const stage of [1, 2, 3, 4, 'extra'] as const) assert.deepEqual(HEART.filter((p) => isActive(stage, p.id)).map((p) => p.id).sort(), openable(stage).sort())
+  assert.ok(!isActive(2, 'right-ventricle') && !isActive(3, 'mitral-valve') && !isActive(4, 'left-ventricle-wall'))
+  for (const id of taught(1)) for (const l of ['en', 'mr', 'hi'] as const) {
+    const p = partById(id)!
+    const said = [LAYERS[0].intro, p.position, p.short, p.long].map((w) => w[l].toLowerCase()).join(' ')
+    for (const q of later(1)) assert.ok(!said.includes(q.name[l].toLowerCase()), `${id} ${l} mentions ${q.name.en}`)
+  }
+  assert.deepEqual([nearby('right-atrium', 'from', 1), nearby('right-atrium', 'to', 1), nearby('right-atrium', 'to', 2)], [['body'], ['right-ventricle'], ['tricuspid-valve']])
 })
-test('the journey follows the flow of blood in one unbroken line, except at the lungs', () => {
-  JOURNEY.slice(1).forEach((s, i) => {
-    assert.ok(FLOW.some(([a, b]) => a === JOURNEY[i].id && b === s.id), `${JOURNEY[i].id} to ${s.id}`)
-    const before = JOURNEY[i].line.at(-1)
-    if (before && s.line.length) assert.deepEqual(s.line[0], before, s.id)
+test('the heart’s own side is always the other side of the picture', () => {
+  for (const p of HEART.filter((x) => x.orientation.heartSide !== 'middle' && x.id !== 'aorta')) {
+    const side = p.orientation.heartSide === 'right' ? 'left' : 'right'
+    assert.match(p.position.en, new RegExp(`\\b${side} side of the picture`), p.id)
+    assert.ok(side === 'left' ? p.at[0] < 500 : p.at[0] > 500, p.id)
+  }
+  assert.match(LAYERS[0].intro.en, /right side is on the left side of the picture.*left side is on the right side of the picture/)
+  for (const l of LAYERS) assert.match(l.intro.en, /right side is on the left side of the picture/)
+})
+test('the down arrow follows the blood through the parts of a layer, and says when it passes the lungs or the body', () => {
+  const round = (stage: 1 | 2 | 4) => {
+    const path = [taught(stage)[0]]
+    const through: (string | null)[] = []
+    do { const s = step(path.at(-1)!, 'ArrowDown', stage); path.push(s.id); through.push(s.through) } while (path.at(-1) !== path[0] && path.length < 40)
+    return [path, through.filter(Boolean)] as const
+  }
+  assert.deepEqual(round(1), [[...taught(1), 'right-atrium'], ['lungs', 'body']])
+  assert.deepEqual(round(2)[0], ['tricuspid-valve', 'pulmonary-valve', 'mitral-valve', 'aortic-valve', 'tricuspid-valve'])
+  assert.equal(round(4)[0].length, 14)
+  assert.equal(step('right-ventricle', 'ArrowUp', 4).id, 'tricuspid-valve')
+  for (const stage of [1, 2, 3, 4, 'extra'] as const) for (const id of openable(stage)) for (const k of ['ArrowDown', 'ArrowUp'] as const) assert.ok(openable(stage).includes(step(id, k, stage).id), `${stage} ${id}`)
+})
+test('the journey has the twelve steps in order, and follows the flow of blood', () => {
+  assert.deepEqual(JOURNEY.map((s) => s.text.en), [
+    'The body sends blood to the superior and inferior vena cava.', 'Blood enters the right atrium.', 'It passes the tricuspid valve.', 'It enters the right ventricle.', 'It passes the pulmonary valve.',
+    'It goes through the pulmonary arteries to the lungs. There it gets oxygen.', 'It returns through the pulmonary veins.', 'It enters the left atrium.', 'It passes the mitral valve.', 'It enters the left ventricle.', 'It passes the aortic valve.', 'It goes through the aorta to the body.'])
+  const jumps = JOURNEY.slice(1).flatMap((s, i) => {
+    const [before, [first]] = [JOURNEY[i].parts, s.parts]
+    if (i === 5) assert.ok(s.parts.every((p) => FLOW.some(([a, b]) => a === 'lungs' && b === p)))
+    else assert.ok(before.some((a) => FLOW.some(([x, y]) => x === a && y === first)), `${before} to ${first}`)
+    return JOURNEY[i].line.at(-1)!.join() === s.line[0].join() ? [] : [i + 2]
   })
-  assert.deepEqual(JOURNEY.filter((s) => !s.line.length).map((s) => s.id), ['body', 'lungs', 'body'])
+  assert.deepEqual(jumps, [7], 'the path breaks only at the lungs')
+  assert.deepEqual([...new Set(JOURNEY.flatMap((s) => s.parts))].sort(), openable(4).sort(), 'the journey meets every part')
+  // Blood on its way to the lungs is oxygen-poor. Blood on its way back is oxygen-rich.
+  JOURNEY.forEach((s, i) => s.parts.forEach((p) => assert.equal(partById(p)!.oxygen, i < 6 ? 'poor' : 'rich', p)))
+})
+test('the lesson a teacher approves has the same four layers, in the same words', () => {
+  const { concepts } = samples.find((x) => x.key === 'heart')!.content
+  assert.deepEqual(concepts.items.map((c) => c.name), ['Layer 1: The four chambers', 'Layer 2: The valves', 'Layer 3: The major blood vessels', 'Layer 4: The whole heart', 'Extra: Heartbeat'])
+  LAYERS.forEach((layer, i) => { for (const l of ['en', 'mr', 'hi'] as const) {
+    const text = concepts.items[i].text[l]
+    assert.ok(text.short === layer.intro[l] && text.detailed.startsWith(layer.intro[l]))
+    if (layer.level === 4) for (const s of JOURNEY) assert.ok(text.detailed.includes(s.text[l]))
+    else for (const id of layer.parts) for (const w of [partById(id)!.name, partById(id)!.position, partById(id)!.short]) assert.ok(text.detailed.includes(w[l]), `${id} ${l}`)
+  } })
 })
 test('a finger must move into a part or rest there before the part changes', () => {
   let s = settle(unsettled(), 'a', [0, 0], 0, true)
@@ -52,11 +100,11 @@ test('the thick wall knocks three times, and the thin wall once', () => {
 test('a crossing names only the vessel that passes behind', () => {
   assert.deepEqual(crossing(['superior-vena-cava', 'right-pulmonary-artery']), ['right-pulmonary-artery'])
   assert.deepEqual(crossing(['pulmonary-trunk', 'aorta', 'left-atrium']), ['aorta'])
-  assert.deepEqual(crossing(['right-atrium', 'right-upper-pulmonary-vein']), [])
+  assert.deepEqual(crossing(['right-atrium', 'right-pulmonary-veins']), [])
   assert.deepEqual(crossing([]), [])
 })
 test('following a path: a finger cannot skip ahead, is told where to go, and finishes at the end', () => {
-  for (const { id, line } of JOURNEY.filter((s) => s.line.length)) {
+  for (const { parts: [id], line } of JOURNEY) {
     let done = 0
     let ended = false
     for (let n = 0; n < 400 && !ended; n++) { const at = pointAt(line, n * 5); const k = trace(line, done, at, 30); assert.ok(k.on, `${id} ${n}`); ({ done, finished: ended } = k) }
@@ -123,6 +171,9 @@ test('the quiz has every kind of question, in three languages, with a reason for
   }
   assert.deepEqual(partsAsked('find-lv')![2], 'left-ventricle')
   assert.equal(partsAsked('thickest'), null)
+  // Every layer has a check, and asks only about parts in its picture.
+  for (const stage of [1, 2, 3, 4, 'extra'] as const) assert.ok(HEART_QUESTIONS.some((q) => stageOf(q.id) === stage), String(stage))
+  for (const q of HEART_QUESTIONS) for (const id of partsAsked(q.id) ?? []) assert.ok(isActive(stageOf(q.id), id), q.id)
 })
 test('every text exists in three languages, and keeps the same blanks to fill in', () => {
   const blanks = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join()

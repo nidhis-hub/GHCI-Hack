@@ -3,7 +3,7 @@
 import { confirm, cursorNow, settle, unsent } from '../learning/record.ts'
 import type { ServerEvent, StudentEvent, StudentMe, SyncResult } from '../shared.ts'
 import { createStore, useStore } from '../state/createStore.ts'
-import { expiredStore, sessionStore, settingsStore, sharedSettings } from '../state/settings.ts'
+import { expiredStore, sessionStore, settingsStore, sharedSettings, startAfresh } from '../state/settings.ts'
 import { api, ApiError, isNetwork, whenSignedOut } from './api.ts'
 import { loadConfig } from './config.ts'
 import { newId } from './ids.ts'
@@ -93,4 +93,5 @@ export async function signOut() {
   await api.post('/auth/logout').then(() => write(LEAVING, null), (e: unknown) => { if (e instanceof ApiError && !isNetwork(e)) write(LEAVING, null) })
   sessionStore.set(null)
   expiredStore.set(null)
+  startAfresh()
 }

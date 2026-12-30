@@ -146,13 +146,3 @@ Errors here also carry a `code`: `signed_out`, `wrong_details`, `locked`, `too_m
 | `GET /teacher/questions/{id}` | One question with its replies |
 | `POST /teacher/questions/{id}/reply` | Reply by text. Earlier replies are kept |
 | `POST /teacher/questions/{id}/resolve` | Mark an answered question as resolved |
-
-### Assignments
-
-| Route | Purpose |
-|---|---|
-| `GET /teacher/assignments` | The teacher’s assignments, newest first |
-| `POST /teacher/assignments` | Set work for chosen students |
-| `GET /teacher/assignments/{id}` | One assignment, with who has handed it in |
-| `PATCH /teacher/assignments/{id}` | Change, close or reopen an assignment |
-| `GET /teacher/assignments/{id}/submissions` | What students handed in, newest first |

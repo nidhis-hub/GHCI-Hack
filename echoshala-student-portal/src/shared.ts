@@ -2,3 +2,4 @@
 export * from '../../echoshala-teacher-portal/shared/student.ts'
 export * from '../../echoshala-teacher-portal/shared/graph.ts'
 export * from '../../echoshala-teacher-portal/shared/heart.ts'
+export * from '../../echoshala-teacher-portal/shared/heartLayers.ts'

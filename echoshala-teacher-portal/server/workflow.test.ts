@@ -6,7 +6,7 @@ import { SECTION_KEYS, type Edit, type VerificationReport } from '../shared/echo
 import { diffContent } from '../shared/diff.ts'
 import { DEFAULT_RULES, suggestStatus } from '../shared/learning.ts'
 import { compileLesson, segmentsOf } from '../shared/lesson.ts'
-import type { Assignment, LessonAudio, StudentLearning } from '../shared/portal.ts'
+import type { LessonAudio, StudentLearning } from '../shared/portal.ts'
 import type { AiProvider } from './ai/provider.ts'
 import { demoId } from './data/ids.ts'
 import { samples } from './data/samples.ts'
@@ -226,34 +226,6 @@ test('learning status follows the rules, and a teacher can override it with a re
   assert.equal((await other('POST', `${url}/status`, { topicId: velocity.topicId, status: 'On track', reason: 'x' })).status, 404)
 })
 
-test('assignments: set, change, follow and close work, for the teacher’s own students only', async (t) => {
-  const { call, db, identity, as } = await start(t)
-  const input = { title: 'Speed at home', instructions: 'Time a walk to school.', topicId: demoId('motion-3'), prerequisiteTopicId: demoId('motion-2'), dueOn: '2027-01-10', studentIds: [ES(1), ES(2)] }
-  const made = await call('POST', '/teacher/assignments', input)
-  assert.equal(made.status, 201)
-  const work = made.body as Assignment
-  assert.deepEqual([work.topic, work.prerequisite, work.dueOn, work.students.map((s) => s.submittedAt)], ['Speed', 'Distance and displacement', '2027-01-10', [null, null]])
-  assert.equal((await call('POST', '/teacher/assignments', { ...input, studentIds: [] })).status, 400)
-  assert.equal((await call('POST', '/teacher/assignments', { ...input, prerequisiteTopicId: input.topicId })).status, 400)
-  assert.equal((await call('POST', '/teacher/assignments', { ...input, topicId: demoId('made-up') })).status, 404)
-
-  const url = `/teacher/assignments/${work.id}`
-  await db.query("insert into assignment_submissions (assignment_id, student_id, body, submitted_at) values ($1, $2, 'Ten minutes', now())", [work.id, ES(1)])
-  assert.deepEqual((await call('GET', `${url}/submissions`)).body.map((s: { alias: string; body: string }) => [s.alias, s.body]), [['Asha Patil', 'Ten minutes']])
-  assert.equal((await call('PATCH', url, { studentIds: [ES(2)] })).status, 409, 'handed-in work is not lost')
-  const changed = (await call('PATCH', url, { title: 'Speed', studentIds: [ES(1), ES(3)] })).body as Assignment
-  assert.deepEqual([changed.title, changed.instructions, changed.students.map((s) => s.id).sort()], ['Speed', input.instructions, [ES(1), ES(3)].sort()])
-  assert.equal((await call('PATCH', url, { status: 'Closed' })).body.status, 'Closed')
-  assert.equal((await call('GET', `/teacher/assignments?student=${ES(3)}`)).body.length, 2)
-
-  const other = await as((await addSecondTeacher(db, identity)).email)
-  assert.deepEqual((await other('GET', '/teacher/assignments')).body, [])
-  for (const path of [url, `${url}/submissions`]) assert.equal((await other('GET', path)).status, 404)
-  assert.equal((await other('PATCH', url, { title: 'Mine' })).status, 404)
-  assert.equal((await other('POST', '/teacher/assignments', input)).status, 404, 'not their students')
-  await db.query("insert into assignment_submissions (assignment_id, student_id, kind, audio_path, submitted_at) values ($1, $2, 'voice', 'later/file.mp3', now())", [work.id, ES(3)])
-})
-
 test('questions: search, filter, several replies, resolve, and the student’s server can read the replies', async (t) => {
   const key = 'a-long-key-used-only-in-this-test-1234'
   const { app, call } = await start(t, { studentAppKey: key })
@@ -287,5 +259,5 @@ test('requests are limited, unknown ids are not found, and the API describes its
   assert.equal(statuses.at(-1), 429)
   const { paths } = (await (await start(t)).app.inject({ url: '/api/v1/docs/json' })).json() as { paths: Record<string, object> }
   for (const path of ['/auth/login', '/auth/logout', '/auth/me', '/teacher/dashboard', '/teacher/activity', '/echomaps', '/echomaps/{id}', '/echomaps/generate', '/echomaps/{id}/verify', '/echomaps/{id}/approve', '/echomaps/{id}/reject', '/echomaps/{id}/request-revision', '/echomaps/{id}/versions',
-    '/teacher/students', '/teacher/students/{id}', '/teacher/students/{id}/progress', '/teacher/assignments', '/teacher/assignments/{id}', '/teacher/assignments/{id}/submissions', '/teacher/questions', '/teacher/questions/{id}', '/teacher/questions/{id}/reply', '/teacher/questions/{id}/resolve', '/audio/{echomapId}', '/audio/{echomapId}/generate']) assert.ok(paths[`/api/v1${path}`], path)
+    '/teacher/students', '/teacher/students/{id}', '/teacher/students/{id}/progress', '/teacher/questions', '/teacher/questions/{id}', '/teacher/questions/{id}/reply', '/teacher/questions/{id}/resolve', '/audio/{echomapId}', '/audio/{echomapId}/generate']) assert.ok(paths[`/api/v1${path}`], path)
 })

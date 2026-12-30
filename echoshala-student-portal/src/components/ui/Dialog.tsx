@@ -1,15 +1,18 @@
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, type ReactNode } from 'react'
 import { C, useT } from '../../i18n/index.ts'
+import { enterDialog } from '../../voice/navigate.ts'
 
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const enter = useEffectEvent(() => enterDialog(title))
   useEffect(() => {
     const dialog = ref.current
     const before = document.activeElement as HTMLElement | null
     if (dialog && !dialog.open) dialog.showModal()
+    enter()
     return () => { dialog?.close(); if (document.contains(before)) before?.focus() }
   }, [])
   return (

@@ -24,12 +24,12 @@ export const Words = ({ children }: { children: string }) => <span lang={langOf(
 export const Note = ({ children }: { children: ReactNode }) => <p className="flex items-start gap-2 text-sm text-muted"><FlaskConical aria-hidden className="mt-0.5 size-4 shrink-0" />{children}</p>
 export const Panel = ({ title, children, className = '', id }: { title?: string; children: ReactNode; className?: string; id?: string }) => <section id={id} aria-label={title} className={`panel min-w-0 p-5 sm:p-6 ${className}`}>{title && <h2 className="mb-4 text-xl">{title}</h2>}{children}</section>
 /** One choice from a few, shown as large radio buttons. */
-export function Choices<V extends string | number>({ legend, hint, value, options, onChange }: { legend: string; hint?: string; value: V; options: [V, string][]; onChange: (v: V) => void }) {
+export function Choices<V extends string | number>({ legend, hint, value, options, even, onChange }: { legend: string; hint?: string; /** Equal widths, like a switch. */ even?: boolean; value: V; options: [V, string][]; onChange: (v: V) => void }) {
   return (
     <fieldset>
       <legend className="font-medium">{legend}</legend>
       {hint && <p className="text-sm text-muted">{hint}</p>}
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className={`mt-2 gap-2 ${even ? 'grid grid-cols-2 lg:grid-cols-4' : 'flex flex-wrap'}`}>
         {options.map(([v, name]) => (
           <label key={v} className={`flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border px-4 has-focus-visible:outline-3 has-focus-visible:outline-link ${v === value ? 'border-link bg-sky font-medium text-heading' : 'border-control'}`}>
             <input type="radio" name={legend} className="shrink-0 size-5 accent-link" checked={v === value} onChange={() => onChange(v)} />{name}

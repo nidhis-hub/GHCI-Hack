@@ -4,9 +4,9 @@ import { audio, say, speech } from '../../audio/index.ts'
 import type { Chunk, CueName } from '../../audio/manager.ts'
 import { E, type Diagram, type Text } from '../../content/types.ts'
 import { tr } from '../../i18n/index.ts'
-import { HEART, INTRO, JOURNEY, BODY, LUNGS, RELATION_LABELS, flowsInto, flowsOutOf, partById, relationsOf, type HeartPart, type Relation } from '../../shared.ts'
+import { INTRO, JOURNEY, BODY, LUNGS, RELATION_LABELS, flowsInto, flowsOutOf, partById, relationsOf, type HeartPart, type Relation } from '../../shared.ts'
 import { settingsStore } from '../../state/settings.ts'
-import { wayTo, type Point } from './logic.ts'
+import { known, nearby, openable, wayTo, type Point, type Stage } from './logic.ts'
 import { W } from './words.ts'
 
 /** Hindi sentences end with a danda. */
@@ -20,7 +20,7 @@ export const pass = (text: string) => audio.play({ channel: channel(), chunks: s
 export const instruct = (text: string) => audio.play({ channel: 'feedback', chunks: speech(stops(text)), instruction: true })
 export const againOr = (text: string) => (audio.hasInstruction() ? audio.repeatInstruction() : instruct(text))
 
-export const CUE_NAMES = Object.keys(W.cues) as CueName[]
+export const CUE_NAMES = Object.keys(W.cues) as (keyof typeof W.cues)[]
 const MIDDLE = { x: 0.5, y: 0.5 }
 export const playCue = (name: CueName) => audio.play({ channel: 'explain', chunks: [{ cue: name, at: MIDDLE }] })
 export const teachCues = (first = '') => audio.play({ channel: 'explain', chunks: [...speech(`${first} ${tr(W.soundsHow)}`), ...CUE_NAMES.flatMap((name): Chunk[] => [...speech(stops(`${tr(W.cues[name])}.`)), { cue: name, at: MIDDLE }])] })
@@ -36,37 +36,33 @@ export function lessonWords(d: Diagram) {
   const oxygen = (p: HeartPart) => (p.oxygen ? ` ${tr(W[p.oxygen])}` : '')
   const position = (id: string) => tr(pick(id, 'position'))
   const short = (id: string) => tr(pick(id, 'short'))
+  const place = (id: string, stage: Stage) => (stage === 1 || stage === 2 ? '' : ` ${tr(partById(id)!.touch)}`)
   const names = (ids: string[]) => ids.map((x) => (x === 'body' ? tr(BODY.name) : x === 'lungs' ? tr(LUNGS.name) : name(x))).join(', ')
   return {
     name, position, short, names,
     intro: d.intro === INTRO.en ? tr(INTRO) : d.intro,
     brief: (id: string) => `${name(id)}. ${short(id)}.`,
-    full: (id: string) => { const p = partById(id)!; return `${name(id)}. ${position(id)}. ${short(id)}. ${tr(p.long)} ${tr(p.touch)}${oxygen(p)}${settingsStore.get().language === 'en' ? '' : ` ${tr(W.term, { x: p.name.en })}`} ${tr(W.letter, { x: p.letter })}` },
-    connections: (id: string) => {
-      const [from, to] = [flowsInto(id), flowsOutOf(id)]
-      return [from.length ? `${tr(W.from)}: ${names(from)}.` : '', to.length ? `${tr(W.to)}: ${names(to)}.` : '', ...around(id).map(([r, ids]) => `${tr(RELATION_LABELS[r])}: ${names(ids)}.`)].filter(Boolean).join(' ')
+    full: (id: string, stage: Stage) => { const p = partById(id)!; return `${name(id)}. ${position(id)}. ${short(id)}. ${tr(p.long)}${place(id, stage)}${oxygen(p)}${settingsStore.get().language === 'en' ? '' : ` ${tr(W.term, { x: p.name.en })}`} ${tr(W.letter, { x: p.letter })}` },
+    /** Where it lies among its neighbours. Only once the student has met them all. */
+    place,
+    connections: (id: string, stage: Stage) => {
+      const [from, to] = [nearby(id, 'from', stage), nearby(id, 'to', stage)]
+      return [from.length ? `${tr(W.from)}: ${names(from)}.` : '', to.length ? `${tr(W.to)}: ${names(to)}.` : '', ...around(id, stage).map(([r, ids]) => `${tr(RELATION_LABELS[r])}: ${names(ids)}.`)].filter(Boolean).join(' ')
     },
     /** How two neighbours lie, said on moving from one to the other, unless the part's own words already mention it. */
     transition: (from: string | null, to: string) => { const r = relationsOf(to).find((x) => x.to === from); return r && !partById(to)!.touch.en.toLowerCase().includes(partById(from!)!.name.en.toLowerCase()) ? `${tr(RELATION_LABELS[r.relation])}: ${name(from!)}.` : '' },
-    whole: () => ['chamber', 'wall', 'septum', 'valve', 'vessel'].flatMap((k) => HEART.filter((p) => p.kind === k)).map((p) => `${name(p.id)}: ${position(p.id)}.`).join(' '),
-    /** One step of the journey. */
-    step: (i: number) => {
-      const { id } = JOURNEY[i]
-      if (id === 'body') return tr(i === 0 ? BODY.start : BODY.end)
-      if (id === 'lungs') return tr(LUNGS.text)
-      const others = flowsOutOf(JOURNEY[i - 1].id).filter((x) => x !== id && partById(x))
-      return `${short(id)}.${oxygen(partById(id)!)}${others.length ? ` ${tr(W.also, { x: names(others) })}` : ''}`
-    },
-    title: (i: number) => { const { id } = JOURNEY[i]; return id === 'body' ? tr(BODY.name) : id === 'lungs' ? tr(LUNGS.name) : name(id) },
+    whole: (stage: Stage) => openable(stage).map((id) => `${name(id)}: ${position(id)}.`).join(' '),
   }
 }
+/** One step of the blood's journey. */
+export const journeyStep = (i: number) => { const { text, more } = JOURNEY[i]; return `${tr(text)}${more ? ` ${tr(more)}` : ''}` }
 export type LessonWords = ReturnType<typeof lessonWords>
 
 /** Where a part lies next to others. What it is joined to is told by the flow, or here if no blood passes. */
-export function around(id: string): [Relation, string[]][] {
+export function around(id: string, stage: Stage): [Relation, string[]][] {
   const flow = [...flowsInto(id), ...flowsOutOf(id)]
   const groups = new Map<Relation, string[]>()
-  for (const { relation, to } of relationsOf(id)) if (relation !== 'connected to' || !flow.includes(to)) groups.set(relation, [...(groups.get(relation) ?? []), to])
+  for (const { relation, to } of relationsOf(id)) if (known(stage, to) && (relation !== 'connected to' || !flow.includes(to))) groups.set(relation, [...(groups.get(relation) ?? []), to])
   return [...groups]
 }
 
@@ -78,7 +74,7 @@ export function directions(from: Point, to: Point): string {
   return text
 }
 
-/** The bar at the bottom also hears Escape, and stops all sound. What leaving says comes after that. */
+/** Only with a screen reader. Otherwise Escape selects. The bar at the bottom also hears Escape, and stops all sound. What leaving says comes after that. */
 export function useEscape(active: boolean, leave: () => void) {
   const go = useEffectEvent(leave)
   useEffect(() => {

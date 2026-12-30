@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "tsc -p tsconfig.test.json && node --test \"tests/**/*.test.ts\"",
     "heart:files": "node scripts/heart-files.ts",
+    "demo:audio": "node scripts/demo-audio.ts",
     "lint": "eslint ."
   },
   "dependencies": {
