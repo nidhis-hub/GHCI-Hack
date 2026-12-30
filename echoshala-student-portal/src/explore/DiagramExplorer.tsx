@@ -35,15 +35,19 @@ const S = {
 }
 
 /** Questions made from the diagram's own data, so they always match it. */
-const questionsFrom = (d: Diagram, lesson: LessonRef): (Question & { choices: string[] })[] => d.parts.filter((p) => p.job && d.parts.every((x) => x === p || x.job !== p.job)).map((p) => {
-  const i = d.parts.indexOf(p)
-  const options = [p, ...[1, 2].map((n) => d.parts[(i + n) % d.parts.length])].slice(0, d.parts.length)
+const questionsFrom = (d: Diagram, lesson: LessonRef): (Question & { choices: string[] })[] => {
+ const parts = d.parts.filter((p) => p.main)
+ return parts.filter((p) => p.job && parts.every((x) => x === p || x.job !== p.job)).map((p) => {
+  const i = parts.indexOf(p)
+  const options = [p, ...[1, 2].map((n) => parts[(i + n) % parts.length])].slice(0, parts.length)
   const answer = i % options.length
   const [first] = options.splice(0, 1)
   options.splice(answer, 0, first)
   const ask = (l: 'en' | 'mr' | 'hi') => S.ask[l].replace('{job}', p.job)
   return { id: p.id, conceptId: '', ...lesson, question: L(ask('en'), ask('mr'), ask('hi')), options: options.map((o) => o.name), choices: options.map((o) => o.id), answer, explain: E(`${p.name.en}: ${p.job}.`) }
-})
+ })
+}
+const metAll = (d: Diagram, met: string[]) => d.parts.every((p) => !p.main || met.includes(p.id))
 
 export function DiagramExplorer({ diagram: d, lesson, onExplored }: { diagram: Diagram; lesson: LessonRef; onExplored: () => void }) {
   const t = useT()
@@ -69,7 +73,7 @@ export function DiagramExplorer({ diagram: d, lesson, onExplored }: { diagram: D
     learn.part(lesson, d.id, p.id, met.includes(p.id) ? 'revisited' : 'selected')
     const all = [...new Set([...met, p.id])]
     setMet(all)
-    if (all.length === d.parts.length) onExplored()
+    if (metAll(d, all)) onExplored()
     const basic = t(S.part, { n: i + 1, all: d.parts.length, name: t(p.name), pos: p.position, job: p.job })
     say('explain', guided ? `${basic} ${p.links.join(' ')} ${t(S.tip)}` : basic)
   }
@@ -98,7 +102,7 @@ export function DiagramExplorer({ diagram: d, lesson, onExplored }: { diagram: D
     move(e)
     const now = Date.now()
     const p = d.parts.find((x) => x.id === under.current)
-    if (now - lastTap.current < 400 && p) { longer(p); const all = [...new Set([...met, p.id])]; setMet(all); if (all.length === d.parts.length) onExplored() }
+    if (now - lastTap.current < 400 && p) { longer(p); const all = [...new Set([...met, p.id])]; setMet(all); if (metAll(d, all)) onExplored() }
     lastTap.current = now
   }
   useGuideLayer({ actions: S.a.map((a) => t(a)), commands: quiz !== null ? {} : { start: () => (at < 0 ? say('explain', d.intro) : meet(0)), next, previous, explain: longer, longer, shorter, whole, exit: () => { setAt(-1); setFingerMode(false) } } })

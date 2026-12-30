@@ -1,5 +1,5 @@
 import { CircleCheck, CircleX, LifeBuoy, Volume2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { Link } from 'react-router-dom'
 import { say } from '../audio/index.ts'
 import { L, type Concept, type Question } from '../content/types.ts'
@@ -39,6 +39,8 @@ interface Props {
   oneTry?: boolean
   /** Extra address parts that lead back here from Concept Rescue. */
   returnTo?: (question: Question) => string
+  /** Another way to answer, shown above the options, such as a picture to touch. */
+  picture?: ComponentType<{ question: Question; onChoose: (option: number) => void }>
 }
 
 /** One question at a time. Every result is shown, and either spoken or read by the screen reader. */
@@ -47,7 +49,7 @@ export function Quiz(props: Props) {
   return q ? <Ask key={q.id} {...props} q={q} /> : null
 }
 
-function Ask({ q, questions, context, index, onIndex, onPassed, onAnswer, onFinish, oneTry, returnTo }: Props & { q: Question }) {
+function Ask({ q, questions, context, index, onIndex, onPassed, onAnswer, onFinish, oneTry, returnTo, picture: Picture }: Props & { q: Question }) {
   const t = useT()
   const { mode } = useSettings()
   const [picked, setPicked] = useState<number | null>(null)
@@ -63,7 +65,8 @@ function Ask({ q, questions, context, index, onIndex, onPassed, onAnswer, onFini
   const arrived = useRef(index)
   useEffect(() => { if (mode !== 'reader' && arrived.current > 0) say('feedback', spokenQuestion) }, [mode, spokenQuestion])
 
-  const result = picked === null ? '' : right ? `${t(S.right)} ${t(q.explain)}` : oneTry ? `${t(S.wrong)} ${t(q.explain)}` : `${t(S.wrong)} ${explained ? `${t(q.explain)} ${t(S.retryKnown)}` : t(S.retry)}`
+  const why = (i: number) => (q.why ? `${t(q.why[i])} ` : '')
+  const result = picked === null ? '' : right ? `${t(S.right)} ${t(q.explain)}` : oneTry ? `${t(S.wrong)} ${t(q.explain)}` : `${t(S.wrong)} ${why(picked)}${explained ? `${t(q.explain)} ${t(S.retryKnown)}` : t(S.retry)}`
   const helpText = help.length ? t(S.rests, { x: help.map((c) => t(c.name)).join(', ') }) : ''
 
   function choose(i: number, via: 'button' | 'voice' = 'button') {
@@ -79,7 +82,7 @@ function Ask({ q, questions, context, index, onIndex, onPassed, onAnswer, onFini
     setMisses(missed)
     setHelp(rescue)
     if (mode !== 'reader') {
-      const text = correct ? `${t(S.right)} ${t(q.explain)}` : oneTry ? `${t(S.wrong)} ${t(q.explain)}` : `${t(S.wrong)} ${missed >= 2 ? `${t(q.explain)} ${t(S.retryKnown)}` : t(S.retry)}`
+      const text = correct ? `${t(S.right)} ${t(q.explain)}` : oneTry ? `${t(S.wrong)} ${t(q.explain)}` : `${t(S.wrong)} ${why(i)}${missed >= 2 ? `${t(q.explain)} ${t(S.retryKnown)}` : t(S.retry)}`
       say('feedback', rescue.length ? `${text} ${t(S.rests, { x: rescue.map((c) => t(c.name)).join(', ') })}` : text)
     }
     // Focus goes to the result, so a screen reader reads it and the next button follows.
@@ -89,7 +92,7 @@ function Ask({ q, questions, context, index, onIndex, onPassed, onAnswer, onFini
   useGuideLayer({ actions: [t(S.a1), t(S.a2)], commands: { repeat: hear, ...(done ? { next: advance } : {}) }, unsure: done ? undefined : t(S.unsure),
     hear: (sentence) => { const i = done ? null : matchOption(sentence, q.options.map((o) => t(o))); if (i !== null) choose(i, 'voice'); return i !== null } })
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (/^[1-4]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target as Element).closest('input, textarea, dialog')) choose(Number(e.key) - 1) }
+    const onKey = (e: KeyboardEvent) => { if (/^[1-4]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target as Element).closest('input:not([type=radio], [type=checkbox]), textarea, dialog')) choose(Number(e.key) - 1) }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   })
@@ -99,6 +102,7 @@ function Ask({ q, questions, context, index, onIndex, onPassed, onAnswer, onFini
       <p className="font-medium text-muted">{t(S.count, { n: index + 1, all: questions.length })}</p>
       <h3 className="mt-1 mb-4 text-xl sm:text-2xl"><Words>{t(q.question)}</Words></h3>
       <Button onClick={hear} className="mb-5"><Volume2 aria-hidden className="size-5" />{t(S.hear)}</Button>
+      {Picture && <Picture question={q} onChoose={(i) => choose(i)} />}
       <ol className="space-y-3">
         {q.options.map((o, i) => {
           const mark = picked === i ? (i === q.answer ? 'border-good bg-good-soft' : 'border-bad bg-bad-soft') : 'border-control not-aria-disabled:hover:bg-sky'

@@ -1,14 +1,25 @@
 import type { Diagram, Graph } from '../../../shared/echomap.ts'
+import { isHeart } from '../../../shared/heart.ts'
 import { useWords } from '../../hooks/language.ts'
 import { useSession } from '../../hooks/session.ts'
+import { HeartPicture } from './HeartPicture.tsx'
+import { HeartReview } from './HeartReview.tsx'
 
 export function DiagramPreview({ diagram }: { diagram: Diagram }) {
   const t = useWords()
+  const { describeVisuals } = useSession().teacher.settings
+  const label = t('visual.regions', { parts: diagram.parts.map((p) => `${p.label}, ${p.position}`).join('; ') })
+  if (isHeart(diagram.parts.map((p) => p.label))) return (
+    <div className="space-y-4">
+      {!describeVisuals && <figure><HeartPicture label={label} /><figcaption className="mt-2 text-sm text-muted">{t('visual.heart')}</figcaption></figure>}
+      <HeartReview />
+    </div>
+  )
   // The parts, functions and positions are always listed in words below the picture.
-  if (useSession().teacher.settings.describeVisuals) return <p>{t('visual.regionsText', { n: diagram.parts.length })}</p>
+  if (describeVisuals) return <p>{t('visual.regionsText', { n: diagram.parts.length })}</p>
   return (
     <figure>
-      <div role="img" aria-label={t('visual.regions', { parts: diagram.parts.map((p) => `${p.label}, ${p.position}`).join('; ') })} className="relative aspect-[4/3] w-full max-w-md overflow-hidden rounded-xl border border-control bg-canvas">
+      <div role="img" aria-label={label} className="relative aspect-[4/3] w-full max-w-md overflow-hidden rounded-xl border border-control bg-canvas">
         {diagram.parts.map((p) => (
           <div key={p.id} lang="en" className="absolute grid place-items-center rounded-lg border-2 border-heading bg-sky p-1 text-center text-sm leading-tight font-medium text-heading" style={{ left: `${p.region.x}%`, top: `${p.region.y}%`, width: `${p.region.width}%`, height: `${p.region.height}%` }}>
             {p.label}

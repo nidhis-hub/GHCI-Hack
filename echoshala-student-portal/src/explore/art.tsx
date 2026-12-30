@@ -1,24 +1,9 @@
 // Simplified pictures. Each part's shape is also its touch region.
 import type { ReactNode } from 'react'
 import type { ArtKey, DiagramPart } from '../content/types.ts'
+import { HeartArt } from './heart/HeartArt.tsx'
 
-const shapes: Record<ArtKey, { box: string; back: ReactNode; parts: Record<string, ReactNode> }> = {
-  heart: {
-    box: '0 0 400 380',
-    back: (
-      <g>
-        <path d="M150 95 V28 a22 22 0 0 1 44 0 V95" className="fill-mark stroke-heading" strokeWidth="3" />
-        <path d="M206 95 V46 a40 40 0 0 1 80 0 V70 h-34 V50 a8 8 0 0 0 -14 0 V95" className="fill-mark stroke-heading" strokeWidth="3" />
-        <path d="M200 366 C110 330 34 250 34 160 C34 100 80 72 128 78 C160 82 186 92 200 108 C216 90 246 78 278 78 C330 78 368 110 366 168 C362 254 292 330 200 366 Z" className="fill-surface stroke-heading" strokeWidth="5" />
-      </g>
-    ),
-    parts: {
-      ra: <path d="M54 166 C52 116 88 94 126 96 C158 98 182 108 191 122 V182 H56 Z" />,
-      la: <path d="M209 122 C222 104 250 95 280 96 C322 98 350 124 347 182 H209 Z" />,
-      rv: <path d="M58 200 H191 V340 C120 312 70 262 58 200 Z" />,
-      lv: <path d="M209 200 H344 C330 262 284 312 209 342 Z" />,
-    },
-  },
+const shapes: Record<Exclude<ArtKey, 'heart'>, { box: string; back: ReactNode; parts: Record<string, ReactNode> }> = {
   pump: {
     box: '0 0 400 440',
     back: (
@@ -51,6 +36,7 @@ export function Art({ art, parts: list, current }: { art: ArtKey | null; parts: 
       ))}
     </svg>
   )
+  if (art === 'heart') return <HeartArt ids={new Map(list.map((p) => [p.shape!, p.id]))} current={current} />
   const { box, back, parts } = shapes[art]
   return (
     <svg viewBox={box} aria-hidden className="mx-auto block max-h-[26rem] w-full max-w-md select-none">

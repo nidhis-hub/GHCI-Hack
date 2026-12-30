@@ -2,6 +2,7 @@
 // The passages were written for this project. They are NOT textbook excerpts.
 // Some drafts contain deliberate errors so the checker and review can be shown.
 import type { Concept, EchoMapContent, Reference } from '../../shared/echomap.ts'
+import { heartDiagram, heartPassage } from '../../shared/heart.ts'
 
 type Explanation = Concept['text']['en']
 const say = (short: string, detailed: string, example: string): Explanation => ({ short, detailed, example })
@@ -62,8 +63,7 @@ const C8 = 'Project sample text, Class 8 basics'
 const heart: SampleLesson = {
   key: 'heart',
   reference: { subject: 'Science', chapterNumber: 15, chapterName: 'Life Processes in Living Organisms', topic: 'Structure of the heart', textbook: C9, page: 'Sample 1' },
-  passage:
-    'The human heart has four chambers. The two upper chambers are called atria and the two lower chambers are called ventricles. The right atrium receives blood from the body. The right ventricle pumps blood to the lungs. The left atrium receives oxygen-rich blood from the lungs. The left ventricle pumps blood to the whole body, so its wall is the thickest. Valves between the atria and ventricles stop blood from flowing backwards.',
+  passage: heartPassage,
   content: {
     ...empty(),
     concepts: {
@@ -83,27 +83,16 @@ const heart: SampleLesson = {
           say('हृदय एका मिनिटात सुमारे ७२ वेळा धडधडते.', 'प्रत्येक ठोक्यात निलयातून रक्त बाहेर ढकलले जाते.', 'धावल्यानंतर मनगटावर ठोके जाणवतात.'),
           say('हृदय एक मिनट में लगभग 72 बार धड़कता है।', 'हर धड़कन में निलय से रक्त बाहर जाता है।', ''),
           { kind: 'value', value: '72', unit: 'beats per minute' }),
+        concept('c4', ['Blood vessels of the heart', 'हृदयाच्या रक्तवाहिन्या', 'हृदय की रक्त वाहिकाएँ'], 'The pulmonary trunk passes in front of the root of the aorta and divides into the left and right pulmonary arteries, which carry oxygen-poor blood to the lungs.',
+          say('Arteries carry blood away from the heart, and veins carry blood towards it.', 'The aorta carries oxygen-rich blood to the body. The pulmonary arteries are different from other arteries: they carry oxygen-poor blood to the lungs. The pulmonary veins bring oxygen-rich blood back.', 'Think of a village road with one lane going out to the market and one lane coming home.'),
+          say('धमन्या रक्त हृदयापासून दूर नेतात आणि शिरा रक्त हृदयाकडे आणतात.', 'महाधमनी ऑक्सिजनयुक्त रक्त शरीराकडे नेते. फुप्फुसीय धमन्या इतर धमन्यांपेक्षा वेगळ्या आहेत: त्या कमी ऑक्सिजन असलेले रक्त फुप्फुसांकडे नेतात. फुप्फुसीय शिरा ऑक्सिजनयुक्त रक्त परत आणतात.', 'बाजाराकडे जाणारी एक आणि घरी येणारी एक अशा दोन मार्गिका असलेल्या गावातील रस्त्याची कल्पना करा.'),
+          say('धमनियाँ रक्त को हृदय से दूर ले जाती हैं और शिराएँ रक्त को हृदय की ओर लाती हैं।', 'महाधमनी ऑक्सीजन युक्त रक्त शरीर तक ले जाती है। फुफ्फुसीय धमनियाँ बाकी धमनियों से अलग हैं: वे कम ऑक्सीजन वाला रक्त फेफड़ों तक ले जाती हैं। फुफ्फुसीय शिराएँ ऑक्सीजन युक्त रक्त वापस लाती हैं।', 'गाँव की ऐसी सड़क की कल्पना करो जिसमें एक लेन बाज़ार जाती है और एक लेन घर लौटती है।')),
       ],
       relationships: [
         { id: 'r1', from: 'Heart valve', relation: 'prevents backflow between', to: 'Heart chambers', kind: 'functional', direction: 'one-way', description: 'Valves let blood move one way only, so it does not flow backwards.', sourceQuote: 'Valves between the atria and ventricles stop blood from flowing backwards.' },
       ],
     },
-    diagrams: {
-      items: [{
-        id: 'd1', title: 'The four chambers', type: 'biological',
-        introduction: 'The heart is shown from the front, so its right side is on your left. There are four parts: two at the top and two at the bottom.',
-        parts: [
-          part('p1', 'Right atrium', 'उजवे अलिंद', 'Receives blood from the body', 'Upper left of the picture', [8, 10, 38, 32], 'short', 'The right atrium receives blood from the body.'),
-          part('p2', 'Left atrium', 'डावे अलिंद', 'Receives oxygen-rich blood from the lungs', 'Upper right of the picture', [54, 10, 38, 32], 'short', 'The left atrium receives oxygen-rich blood from the lungs.'),
-          part('p3', 'Right ventricle', 'उजवे निलय', 'Pumps blood to the lungs', 'Lower left of the picture', [8, 50, 38, 40], 'double', 'The right ventricle pumps blood to the lungs.'),
-          part('p4', 'Left ventricle', 'डावे निलय', 'Pumps blood to the whole body', 'Lower right of the picture', [54, 50, 38, 40], 'long', 'The left ventricle pumps blood to the whole body, so its wall is the thickest.'),
-        ],
-        relationships: [
-          { id: 'dr1', from: 'Right atrium', relation: 'passes blood down to', to: 'Right ventricle', kind: 'functional', direction: 'one-way', description: 'Blood moves down from the atrium to the ventricle below it.', sourceQuote: 'Valves between the atria and ventricles' },
-          { id: 'dr2', from: 'Left atrium', relation: 'passes blood down to', to: 'Left ventricle', kind: 'functional', direction: 'one-way', description: 'Blood moves down from the atrium to the ventricle below it.', sourceQuote: 'Valves between the atria and ventricles' },
-        ],
-      }],
-    },
+    diagrams: { items: [heartDiagram()] },
     prerequisites: { items: [{ id: 'q1', concept: 'Blood carries oxygen', neededFor: 'Heart chambers', why: 'The student must know why blood visits the lungs.', sourceQuote: 'oxygen-rich blood from the lungs' }] },
     learning: {
       mistakes: [{ id: 'm1', mistake: 'The right side of the heart is on the right of the picture.', why: 'Diagrams show the heart as if facing another person.', correction: 'In the picture, the right side of the heart is on your left.', teachingTip: 'Ask the student to imagine facing a friend and shaking hands.', sourceQuote: '' }],

@@ -27,6 +27,10 @@
   --color-warn-soft: #fff3df;
   --color-bad: #a3242f;
   --color-bad-soft: #fdecee;
+  /* The heart drawing. Colour is an extra: letters and words say the same. */
+  --color-heart-poor: #b9dcfb;
+  --color-heart-rich: #ffc9c4;
+  --color-heart-wall: #d9b9a6;
 }
 
 html { color-scheme: light; }
@@ -53,6 +57,9 @@ html[data-theme="dark"] {
   --color-warn-soft: #3a2b14;
   --color-bad: #ff9ea6;
   --color-bad-soft: #431f28;
+  --color-heart-poor: #1f4f86;
+  --color-heart-rich: #8a3540;
+  --color-heart-wall: #6b4a3c;
 }
 html[data-density="compact"] { --spacing: 0.215rem; }
 

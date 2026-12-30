@@ -12,7 +12,7 @@ const announce = (text: string) => announcement.set((a) => ({ text, id: a.id + 1
 
 export const audio = new AudioManager(browserEngine, () => {
   const s = settingsStore.get()
-  return { guidance: s.guidance, reader: s.mode === 'reader', guidanceRate: s.guidanceRate, lessonRate: s.lessonRate }
+  return { guidance: s.guidance, reader: s.mode === 'reader', guidanceRate: s.guidanceRate, lessonRate: s.lessonRate, sounds: s.exploreSounds }
 }, announce)
 
 export const useAudio = () => useSyncExternalStore(audio.subscribe, audio.getState)

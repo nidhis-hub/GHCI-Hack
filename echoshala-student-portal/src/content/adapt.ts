@@ -2,24 +2,28 @@
 // words and never adds facts of its own.
 import { countFormula } from '../learning/chemistry.ts'
 import { canSpeakMath, speakMath } from '../learning/spokenMath.ts'
-import { axis, type Idea as SharedIdea, type LessonDiagram, type LessonEquation, type LessonParts, type LessonQuestion } from '../shared.ts'
+import { axis, isHeart, partByName, type Idea as SharedIdea, type LessonDiagram, type LessonEquation, type LessonParts, type LessonQuestion } from '../shared.ts'
 import { E, L, type Activity, type ArtKey, type ChemicalEquation, type Diagram, type EquationSymbol, type Formula, type Idea, type Lesson, type LessonRef, type Question, type Recordings } from './types.ts'
 
 /** Drawings exist for these diagrams. They are used only if every approved part has a shape. */
-const drawings: Record<ArtKey, Record<string, string>> = {
+const drawings: Record<Exclude<ArtKey, 'heart'>, Record<string, string>> = {
   pump: { handle: 'handle', spout: 'spout', piston: 'piston', 'foot valve': 'valve' },
-  heart: { 'right atrium': 'ra', 'left atrium': 'la', 'right ventricle': 'rv', 'left ventricle': 'lv' },
 }
 const trimmed = (s: string) => s.trim().replace(/[.।]$/, '')
 
 function toDiagram(d: LessonDiagram): Diagram {
-  const art = (Object.keys(drawings) as ArtKey[]).find((k) => d.parts.length > 0 && d.parts.every((p) => drawings[k][p.label.toLowerCase()])) ?? null
+  const heart = isHeart(d.parts.map((p) => p.label))
+  const drawn = heart ? undefined : (Object.keys(drawings) as (keyof typeof drawings)[]).find((k) => d.parts.length > 0 && d.parts.every((p) => drawings[k][p.label.toLowerCase()]))
+  const art: ArtKey | null = heart ? 'heart' : (drawn ?? null)
   return {
     kind: 'diagram', id: d.id, art, title: d.title, intro: d.introduction, links: d.relationships.map((r) => r.text),
-    parts: d.parts.map((p) => ({
-      id: p.id, name: L(p.label, p.labelMr || p.label, p.label), position: trimmed(p.position), job: trimmed(p.function), region: p.region, vibration: p.vibration,
-      links: d.relationships.filter((r) => r.from === p.label || r.to === p.label).map((r) => r.text), shape: art && drawings[art][p.label.toLowerCase()],
-    })),
+    parts: d.parts.map((p) => {
+      const inHeart = heart ? partByName(p.label) : undefined
+      return {
+      id: p.id, name: L(p.label, p.labelMr || p.label, inHeart?.name.hi ?? p.label), position: trimmed(p.position), job: trimmed(p.function), region: p.region, vibration: p.vibration,
+      links: d.relationships.filter((r) => r.from === p.label || r.to === p.label).map((r) => r.text), shape: inHeart?.id ?? (drawn ? drawings[drawn][p.label.toLowerCase()] : null), main: !inHeart || inHeart.kind === 'chamber',
+      }
+    }),
   }
 }
 

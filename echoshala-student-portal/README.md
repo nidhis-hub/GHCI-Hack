@@ -35,6 +35,7 @@ Other commands:
 |---|---|
 | `npm test` | Tests this app against the real server code. Needs `npm install` in the teacher folder |
 | `npm run lint` | Checks the code style |
+| `npm run heart:files` | Rewrites the heart's translation list and tactile pages after a change |
 | `npm run build` then `npm run preview` | Runs the finished version at http://localhost:4174. Use this one to test offline use. |
 
 ## How it works
@@ -55,6 +56,7 @@ The design is in [the student backend guide](../echoshala-teacher-portal/docs/ST
 
 - A fluent speaker should check all Marathi and Hindi text. Some Hindi sentences use masculine forms for "you".
 - Blind students should test it with a real screen reader. Use [the test script](docs/SCREEN_READER_TEST.md).
+- A science teacher should check the heart lesson. [What has and has not been checked](docs/HEART_LESSON.md) is listed.
 - Many devices have no Marathi voice. The app then reads Marathi with a Hindi voice and says so in Settings.
 
 ## Who speaks

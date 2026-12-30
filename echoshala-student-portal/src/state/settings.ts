@@ -15,13 +15,17 @@ export interface Settings {
   detail: 'short' | 'detailed'
   voices: Partial<Record<Language, string>>
   haptics: boolean
+  /** The short sounds of finger exploring. Kept on this device. */
+  exploreSounds: boolean
+  /** The heart's tutorial has been offered, and was heard or skipped. */
+  heartTourSeen: boolean
   micNoticeSeen: boolean
   theme: 'system' | 'light' | 'dark'
   textSize: 'normal' | 'large' | 'largest'
   reduceMotion: boolean
 }
 export const DEFAULTS: Settings = {
-  language: 'mr', mode: null, guidance: true, speakFocus: true, guidanceRate: 1, lessonRate: 1, detail: 'detailed', voices: {}, haptics: true,
+  language: 'mr', mode: null, guidance: true, speakFocus: true, guidanceRate: 1, lessonRate: 1, detail: 'detailed', voices: {}, haptics: true, exploreSounds: true, heartTourSeen: false,
   micNoticeSeen: false, theme: 'system', textSize: 'normal', reduceMotion: false,
 }
 export const RATES = [0.6, 0.8, 1, 1.25, 1.5, 2]
