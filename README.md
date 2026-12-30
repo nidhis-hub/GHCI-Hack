@@ -81,6 +81,8 @@ npm run dev
 
 Open http://localhost:5174. Choose a language and how you use your device, then pick one of the made-up students.
 
+**To try offline lessons,** stop the Student Portal, run `npm run build` and then `npm run preview` in the same folder, and open http://localhost:4174. Keep the server running until your lesson is saved. Saved lessons do not reopen offline with `npm run dev`.
+
 **Things to try**
 
 1. As a student, open *Distance-time graph of a bus* and hear the whole graph.
