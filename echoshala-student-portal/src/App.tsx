@@ -18,16 +18,17 @@ import { openCatalogue, useLibrary } from './services/library.ts'
 import { closeQuestions, openQuestions } from './services/questions.ts'
 import { installSync, refresh, sync } from './services/sync.ts'
 import { useStore } from './state/createStore.ts'
-import { sessionStore, useSettings } from './state/settings.ts'
-import { installTapGuide } from './voice/tapGuide.ts'
+import { sessionStore, useSettings, welcomedStore } from './state/settings.ts'
+import { installNavigation } from './voice/navigate.ts'
 
-/** Signed-out students see the welcome and sign-in, at any address. */
+/** The language page comes first at every opening, at any address. Signed-out students then sign in, and the others go on to where they were going. */
 function Gate() {
   const t = useT()
   const student = useStore(sessionStore)
   const record = useMaybeRecord()
   const { ready, problem } = useLibrary()
-  if (!student) return <LoginPage />
+  const chose = useStore(welcomedStore)
+  if (!student || !chose) return <LoginPage key={student ? 'back' : 'new'} />
   if (record?.studentId === student.id && ready) return <AppShell />
   return problem ? <div role="alert" className="space-y-4 p-8"><p>{t(problem)}</p><Button onClick={() => void refresh()}>{t(C.retry)}</Button></div> : <p role="status" className="p-8">{t(C.loading)}</p>
 }
@@ -64,10 +65,11 @@ export default function App() {
     const root = document.documentElement
     root.lang = s.language
     root.dataset.text = s.textSize
+    root.dataset.explore = s.mode === 'voice' || s.mode === null ? 'on' : 'off'
     root.dataset.motion = s.reduceMotion ? 'reduce' : 'full'
     root.dataset.theme = s.theme === 'dark' || (s.theme === 'system' && systemDark) ? 'dark' : 'light'
   }, [s, systemDark])
-  useEffect(installTapGuide, [])
+  useEffect(installNavigation, [])
   useEffect(() => { void openDownloads(); void refresh() }, [])
   useEffect(() => installSync(onPending), [])
   useEffect(() => {

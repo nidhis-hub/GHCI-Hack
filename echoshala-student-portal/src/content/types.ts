@@ -30,6 +30,8 @@ export interface DiagramPart {
   region: { x: number; y: number; width: number; height: number }
   /** The matching shape in explore/art.tsx, if the whole diagram has a drawing. */
   shape: string | null
+  /** Exploring is complete, and the activity asks, about these. In the heart they are the four chambers. */
+  main: boolean
   vibration: 'short' | 'double' | 'long'
 }
 export interface Diagram { kind: 'diagram'; id: string; art: ArtKey | null; title: string; intro: string; parts: DiagramPart[]; links: string[] }
@@ -45,7 +47,7 @@ export interface ChemicalEquation { kind: 'chemical'; id: string; title: string;
 export interface DataTable { kind: 'table'; id: string; title: string; pattern: string; headings: string[]; rows: string[][]; /** Columns where every value is a number. */ numeric: number[] }
 export type Activity = Diagram | Graph | Formula | ChemicalEquation | DataTable
 
-export interface Question extends LessonRef { id: string; conceptId: string; question: Text; options: Text[]; answer: number; explain: Text }
+export interface Question extends LessonRef { id: string; conceptId: string; question: Text; options: Text[]; answer: number; explain: Text; /** Why each option is right or wrong, if there is something to say about it. */ why?: Text[] }
 /** An earlier idea. `lesson` is null while no approved EchoMap explains it. */
 export interface Idea { id: string; name: Text; why: string; lesson: { topicId: string; short: Text; detailed: Text; example: Text } | null; practice: Question[] }
 export interface Lesson extends LessonRef { sections: Section[]; activities: Activity[]; questions: Question[]; ideas: Idea[] }

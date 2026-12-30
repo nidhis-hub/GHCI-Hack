@@ -84,7 +84,7 @@ Open http://localhost:5174. Choose a language and how you use your device, then 
 **Things to try**
 
 1. As a student, open *Distance-time graph of a bus* and hear the whole graph.
-2. Open *Structure of the heart* and explore its four chambers part by part.
+2. Open *Structure of the heart*. Go through its four layers: the chambers, the valves, the blood vessels, and the whole heart, where you follow the blood in twelve steps.
 3. In the bus lesson, choose *Check yourself* and give the same wrong answer twice. Concept Rescue teaches the missing idea, then brings you back.
 4. As the teacher, open *Water level in a well*. The checker has found a wrong number, planted for this demonstration.
 5. Fix it, verify each section and approve the lesson. It then appears for the student.
@@ -107,7 +107,7 @@ EchoShala is a working prototype.
 | Both portals on one shared server | Permanent hosting |
 | AI drafting and checking, tried with Groq | Review of the AI's lessons by science teachers |
 | Offline lessons and sync | Tests by blind students, on phones and with screen readers |
-| Main lesson text in English, Hindi and Marathi | Activities and questions in Hindi and Marathi. Fluent speakers have not checked the translations |
+| Main lesson text in English, Hindi and Marathi | Activities and questions in Hindi and Marathi, except in the heart lesson. Fluent speakers have not checked the translations |
 | Reading aloud with the device's own voice | Recorded voices, which are tested only against stand-ins |
 | Made-up students for the demonstration | Sign-up for real students |
 
@@ -121,6 +121,7 @@ Lessons are drafted from text only. EchoShala does not read PDFs or pictures yet
 | [`echoshala-teacher-portal`](echoshala-teacher-portal/README.md) | The website for teachers, and the server for both portals |
 | [`echoshala-teacher-portal/docs`](echoshala-teacher-portal/docs) | API, database, testing and deployment guides |
 | [Screen reader test](echoshala-student-portal/docs/SCREEN_READER_TEST.md) | The test plan for blind testers |
+| [The heart lesson](echoshala-student-portal/docs/HEART_LESSON.md) | How it works, what has been checked, and its limits |
 
 ## What we believe
 

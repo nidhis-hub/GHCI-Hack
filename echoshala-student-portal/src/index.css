@@ -13,7 +13,6 @@
   --color-flow: #079fe8;
   --color-surface: #ffffff;
   --color-mark: #b9e4fb;
-  --color-avatar: #101747;
   --color-link: #05699b;
   --color-sky: #eaf6fd;
   --color-canvas: #f7f9fc;
@@ -27,6 +26,10 @@
   --color-warn-soft: #fff3df;
   --color-bad: #a3242f;
   --color-bad-soft: #fdecee;
+  /* The heart drawing. Colour is an extra: letters and words say the same. */
+  --color-heart-poor: #b9dcfb;
+  --color-heart-rich: #ffc9c4;
+  --color-heart-wall: #d9b9a6;
 }
 
 html { color-scheme: light; }
@@ -39,7 +42,6 @@ html[data-theme="dark"] {
   --color-flow: #eaf6fd;
   --color-surface: #151c33;
   --color-mark: #1d5578;
-  --color-avatar: #4358b8;
   --color-link: #63c5f6;
   --color-sky: #1c2b4b;
   --color-canvas: #0c1122;
@@ -53,6 +55,9 @@ html[data-theme="dark"] {
   --color-warn-soft: #3a2b14;
   --color-bad: #ff9ea6;
   --color-bad-soft: #431f28;
+  --color-heart-poor: #1f4f86;
+  --color-heart-rich: #8a3540;
+  --color-heart-wall: #6b4a3c;
 }
 
 @layer base {
@@ -64,6 +69,11 @@ html[data-theme="dark"] {
   button:not(:disabled), summary, label:has(input[type="checkbox"]) { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--color-link); outline-offset: 2px; }
   h1:focus { outline: none; }
+  /* The control heard last. Speech says the same, so nothing depends on seeing it. */
+  [data-current] { outline: 3px solid var(--color-link); outline-offset: 2px; }
+  /* One finger explores in "Speak everything", so the browser must not scroll or select text with it. */
+  html[data-explore="on"], html[data-explore="on"] * { touch-action: none; }
+  @media (pointer: coarse) { html[data-explore="on"] :not(input, textarea) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
   dialog { margin: auto; color: inherit; }
   dialog::backdrop { background: rgb(16 23 71 / 0.45); }
   html[data-theme="dark"] dialog { border: 1px solid var(--color-control); }
@@ -92,12 +102,6 @@ html[data-theme="dark"] {
 @media (prefers-reduced-motion: no-preference) {
   html.theme-change *, html.theme-change *::before { transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease !important; }
 }
-
-/* Avatar Stack fan-out: position comes from --i, set on each item. */
-.avatar-stack { --step: 2.2rem; width: calc(var(--n) * 3.6rem); max-width: 100%; }
-.avatar-stack > li { transform: translateX(calc(var(--i) * var(--step))); transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); }
-.avatar-stack:is(:hover, :focus-within) { --step: 3.4rem; }
-@media (max-width: 480px) { .avatar-stack:is(:hover, :focus-within) { --step: 2.9rem; } }
 
 /* The sound bars move only while EchoShala is speaking. */
 @keyframes sound { 50% { transform: scaleY(0.35); } }

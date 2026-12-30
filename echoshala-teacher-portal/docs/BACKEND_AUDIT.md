@@ -1,6 +1,6 @@
 # Teacher Portal backend: audit and plan
 
-> This is the plan from before the work began. For the current state, see [PROGRESS.md](PROGRESS.md). Two decisions changed on the project owner's later instructions: assigned work (1) and learning status (5) are now built.
+> This is the plan from before the work began. For the current state, see [PROGRESS.md](PROGRESS.md). Two decisions changed on the project owner's later instructions: learning status (5) is now built. Assigned work (1) was built and later removed.
 
 Audit of commit `08e52b2`, 23 December 2026, before any backend change.
 Sources: PRD v2.4, Execution Plan, Teacher Backend Requirements, Master Project Brief, and the code.

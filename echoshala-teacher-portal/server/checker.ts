@@ -1,6 +1,7 @@
 // Deterministic checks. These run on every draft and after every edit,
 // whether or not an AI provider is configured.
 import type { EchoMapContent, Flag, SectionKey } from '../shared/echomap.ts'
+import { isHeart } from '../shared/heart.ts'
 import { LANGUAGES, type Language } from '../shared/portal.ts'
 
 const normalise = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim()
@@ -88,6 +89,7 @@ export function runRules(content: EchoMapContent, passage: string, languages: re
     need('diagrams', d.id, d.title, { title: d.title, introduction: d.introduction })
     if (!d.parts.length) add('diagrams', d.id, d.title, 'missing', 'The diagram has no parts.')
     const labels = new Set(d.parts.map((p) => normalise(p.label)))
+    const drawn = isHeart(d.parts.map((p) => p.label))
     if (d.parts.some((p, i) => p.order < 1 || d.parts.findIndex((o) => o.order === p.order) !== i)) add('diagrams', d.id, d.title, 'inconsistent', 'Give every part its own place in the exploring order, starting at 1.')
     for (const p of d.parts) {
       const itemId = `${d.id}/${p.id}`
@@ -95,7 +97,8 @@ export function runRules(content: EchoMapContent, passage: string, languages: re
       need('diagrams', itemId, p.label, { label: p.label, ...(languages.includes('mr') && { 'Marathi label': p.labelMr }), function: p.function, position: p.position })
       const { x, y, width, height } = p.region
       if (x < 0 || y < 0 || width <= 0 || height <= 0 || x + width > 100 || y + height > 100) add('diagrams', itemId, p.label, 'inconsistent', 'The touch region goes outside the diagram.')
-      else if (width < 14 || height < 10) add('diagrams', itemId, p.label, 'doubtful', 'The touch region may be too small to find by finger.')
+      // A diagram with its own drawing is felt by its shapes, not by these boxes.
+      else if (!drawn && (width < 14 || height < 10)) add('diagrams', itemId, p.label, 'doubtful', 'The touch region may be too small to find by finger.')
     }
     for (const r of d.relationships) {
       const itemId = `${d.id}/${r.id}`

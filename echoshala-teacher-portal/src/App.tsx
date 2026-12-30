@@ -9,7 +9,6 @@ import { showTheme, useSystemDark } from './hooks/theme.ts'
 import type { Key } from './i18n/en.ts'
 import type { Vars } from './i18n/translate.ts'
 import { api, ApiError, messageOf } from './lib/api.ts'
-import { AssignmentsPage } from './pages/AssignmentsPage.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { LibraryPage } from './pages/LibraryPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
@@ -33,7 +32,6 @@ const router = createBrowserRouter([
       { path: '/echomaps/:id', element: <ReviewPage /> },
       { path: '/students', element: <StudentsPage /> },
       { path: '/students/:id', element: <StudentPage /> },
-      { path: '/assignments', element: <AssignmentsPage /> },
       { path: '/questions', element: <QuestionsPage /> },
       { path: '/profile', element: <ProfilePage /> },
       { path: '/settings', element: <Navigate to="/settings/general" replace /> },

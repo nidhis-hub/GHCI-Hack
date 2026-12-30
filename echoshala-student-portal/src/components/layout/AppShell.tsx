@@ -32,9 +32,9 @@ export function AppShell() {
   const [menu, setMenu] = useState(false)
   return (
     <div className="lg:grid lg:grid-cols-[17.5rem_1fr]">
-      <a href="#content" onClick={(e) => { e.preventDefault(); document.getElementById('content')?.focus() }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">{t(S.skip)}</a>
+      <a href="#content" onClick={(e) => { e.preventDefault(); document.getElementById('content')?.focus() }} data-skip className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">{t(S.skip)}</a>
       <aside className="sticky top-0 hidden h-dvh overflow-y-auto border-r border-line bg-surface px-4 py-6 pb-32 lg:block">
-        <Link to="/" aria-label={`EchoShala, ${t(C.dashboard)}`} className="mb-8 ml-2 block w-fit"><Logo width={150} /></Link>
+        <Link to="/" aria-label={`EchoShala, ${t(C.dashboard)}`} data-skip className="mb-8 ml-2 block w-fit"><Logo width={150} /></Link>
         <Navigation />
       </aside>
       <div className="min-w-0">

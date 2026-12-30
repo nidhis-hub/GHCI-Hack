@@ -149,7 +149,6 @@ Light and dark share one set of colour tokens in `src/index.css`. Use tokens suc
 - Marathi and Hindi text needs checking by a fluent speaker.
 - No recording has been made with a real speech service yet.
 - Diagram, graph, equation, table and question text is in English only. Recordings read those parts in English.
-- Voice answers to assignments cannot be played yet.
 - Textbook text can be pasted or loaded from a `.txt` file. PDF and photos are not supported.
 - Sign-in attempt limits are kept in memory, so they reset when the server restarts.
 - Data from the earlier JSON file (`server/.data/db.json`) is not imported. It held only demonstration data.

@@ -40,6 +40,6 @@ export const errors = { '4xx': errorBody, '5xx': errorBody }
 export const okSchema = z.object({ ok: z.literal(true) })
 export const ok = { ok: true } as const
 
-export function notFound(what: 'EchoMap' | 'Student' | 'Question' | 'Draft' | 'Topic' | 'Assignment' | 'Recording'): never {
+export function notFound(what: 'EchoMap' | 'Student' | 'Question' | 'Draft' | 'Topic' | 'Recording'): never {
   throw new HttpError(404, `${what} not found.`)
 }

@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Choices } from '../components/ui/bits.tsx'
-import { L, type Activity, type Lesson } from '../content/types.ts'
+import { HEART } from '../shared.ts'
+import { L, type Activity, type Diagram, type Lesson } from '../content/types.ts'
 import { useT } from '../i18n/index.ts'
 import { DiagramExplorer } from './DiagramExplorer.tsx'
 import { ChemicalExplorer, FormulaExplorer } from './EquationExplorer.tsx'
+import { HeartExplorer } from './heart/HeartExplorer.tsx'
 import { GraphExplorer } from './GraphExplorer.tsx'
 import { TableExplorer } from './TableExplorer.tsx'
 
@@ -30,9 +32,11 @@ export function Explorer({ lesson, onExplored }: { lesson: Lesson; onExplored: (
     </div>
   )
 }
+/** Every part of the drawing, once each. */
+const wholeHeart = (d: Diagram) => d.art === 'heart' && d.parts.length === HEART.length && new Set(d.parts.map((p) => p.shape)).size === HEART.length
 function Show({ activity: a, ...rest }: { activity: Activity; lesson: Lesson; onExplored: () => void }) {
   switch (a.kind) {
-    case 'diagram': return <DiagramExplorer diagram={a} {...rest} />
+    case 'diagram': return wholeHeart(a) ? <HeartExplorer diagram={a} {...rest} /> : <DiagramExplorer diagram={a} {...rest} />
     case 'graph': return <GraphExplorer graph={a} {...rest} />
     case 'formula': return <FormulaExplorer formula={a} {...rest} />
     case 'chemical': return <ChemicalExplorer equation={a} {...rest} />

@@ -69,11 +69,6 @@ const questions = [
   { id: 'sq4', student: 'ES-02', question: 'Is a flat line on the graph the same as going slowly?', topic: 'Distance-time graph of a bus', map: 'bus', askedAt: 5, routing: 'borderline', reply: 'No. A flat line means the distance is not changing, so the bus has stopped.' },
 ]
 
-const assignments = [
-  { id: 'as1', title: 'Revise distance before velocity', instructions: 'Listen to the lesson on distance and displacement again. Then write in two or three sentences how velocity is different from speed.', topic: 'motion-4', prerequisite: 'motion-2', due: 4, students: ['ES-01', 'ES-06'], done: {} as Record<string, string> },
-  { id: 'as2', title: 'Pressure around you', instructions: 'Find two things at home where a smaller area makes the pressure bigger. Describe each in one sentence.', topic: 'force-2', prerequisite: null, due: 1, students: ['ES-03', 'ES-04'], done: { 'ES-03': 'A knife has a thin edge, so it presses hard on a small area. The strap of my school bag hurts more when it is thin.' } as Record<string, string> },
-]
-
 /** Fills an empty database. Does nothing if there is already a teacher. `moreApproved` gives students the heart lesson from the start, and the speed lesson that Concept Rescue takes *Distance* from. */
 export async function seed(db: Database, identity: Identity, { email = DEMO_EMAIL, password, moreApproved = false }: { email?: string; password: string; moreApproved?: boolean }): Promise<boolean> {
   if ((await db.query('select 1 from teachers limit 1')).length) return false
@@ -104,14 +99,6 @@ export async function seed(db: Database, identity: Identity, { email = DEMO_EMAI
         [demoId(q.id), demoId(q.student), q.question, q.topic, q.map && demoId(q.map), daysAgo(q.askedAt), q.routing, q.reply ? 'Answered' : 'Open'])
       if (q.reply) await sql.query('insert into teacher_replies (question_id, teacher_id, by_name, body, created_at) values ($1, $2, $3, $4, $5)', [demoId(q.id), id, teacher.name, q.reply, daysAgo(q.askedAt - 1)])
       else await notify(sql, [id], 'questions', `${mockSignUps.find((m) => m.code === q.student)!.name} asked a question`, '/questions')
-    }
-    for (const a of assignments) {
-      await sql.query('insert into assignments (id, teacher_id, title, instructions, topic_id, prerequisite_topic_id, due_on, synthetic, created_at) values ($1, $2, $3, $4, $5, $6, current_date + $7::int, true, $8)',
-        [demoId(a.id), id, a.title, a.instructions, demoId(a.topic), a.prerequisite && demoId(a.prerequisite), a.due, daysAgo(2)])
-      for (const code of a.students) {
-        await sql.query('insert into assignment_students (assignment_id, student_id) values ($1, $2)', [demoId(a.id), demoId(code)])
-        if (a.done[code]) await sql.query('insert into assignment_submissions (assignment_id, student_id, body, submitted_at) values ($1, $2, $3, $4)', [demoId(a.id), demoId(code), a.done[code], daysAgo(0.3)])
-      }
     }
     await sql.query(`insert into notifications (teacher_id, category, title, link, created_at)
       select $1, 'echomaps', topic || ' is waiting for verification', '/echomaps/' || id::text, updated_at from echomap_library where status = 'Pending'`, [id])

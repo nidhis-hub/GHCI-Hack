@@ -10,7 +10,7 @@ Each test gets its own PostgreSQL in memory, so nothing needs to be installed or
 
 | File | Covers |
 |---|---|
-| `server/workflow.test.ts` | Sign-in to approved lesson with recordings and a new version, plus reports, assignments, questions, learning status and request limits |
+| `server/workflow.test.ts` | Sign-in to approved lesson with recordings and a new version, plus reports, questions, learning status and request limits |
 | `server/portal.test.ts` | Sign-in, permissions, Row Level Security, review rules, drafting jobs, library, dashboard, account |
 | `server/speech.test.ts`, `server/supabase.test.ts` | What is sent to Sarvam, Bhashini and Supabase Auth, and how replies are read |
 | `server/student.test.ts` | The Student Portal's API: sign-in and lockout, approved versions only, sync, Concept Rescue, questions, voice, and that no student reaches another's data |

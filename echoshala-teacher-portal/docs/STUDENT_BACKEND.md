@@ -111,7 +111,6 @@ The server reads as the database role `portal_student`, and Row Level Security l
 
 - Only concept text is in three languages. Activities and questions are in English, by the owner's decision of 23 December 2026.
 - A wrong answer gets the teacher-approved explanation. AI does not explain it.
-- Assignments are not shown to students.
 - Progress that was made up for the Teacher Portal's demonstration has no events behind it, so the student does not see it.
 - Recordings are saved offline only in the student's chosen language.
 - A student cannot delete their server record. The teacher files a deletion request.

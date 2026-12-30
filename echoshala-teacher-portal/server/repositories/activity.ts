@@ -11,17 +11,18 @@ interface AuditRow { id: string; at: Date; teacher_id: string | null; by_name: s
 const AUDIT = 'a.id, a.at, a.teacher_id, a.by_name, a.kind, a.action, a.target, a.detail'
 const toEntry = (r: AuditRow): AuditEntry => ({ id: r.id, at: iso(r.at), by: r.by_name, teacherId: r.teacher_id ?? undefined, kind: r.kind, action: r.action, target: r.target, detail: r.detail })
 
+// Assigning work was removed from the portal. Older logs can still hold entries about it.
 export const activityOf = async (sql: Sql, teacherId: string, limit: number | null): Promise<AuditEntry[]> =>
-  (await sql.query<AuditRow>(`select ${AUDIT} from audit_log a where teacher_id = $1 order by seq desc limit $2`, [teacherId, limit])).map(toEntry)
+  (await sql.query<AuditRow>(`select ${AUDIT} from audit_log a where teacher_id = $1 and kind <> 'assignments' order by seq desc limit $2`, [teacherId, limit])).map(toEntry)
 
 export const historyOf = async (sql: Sql, mapId: string): Promise<AuditEntry[]> =>
   (await sql.query<AuditRow>(`select ${AUDIT} from audit_log a where kind = 'echomaps' and target = $1 order by seq desc`, [mapId])).map(toEntry)
 
-/** Work on EchoMaps by any teacher, and this teacher's own work with students, questions and assignments. */
+/** Work on EchoMaps by any teacher, and this teacher's own work with students and questions. */
 export const recentActivity = async (sql: Sql, teacherId: string, limit: number): Promise<RecentActivity[]> =>
   (await sql.query<AuditRow & { topic: string | null }>(
     `select ${AUDIT}, l.topic from audit_log a left join echomap_library l on a.kind = 'echomaps' and l.id::text = a.target
-     where a.kind = 'echomaps' or (a.teacher_id = $1 and a.kind in ('students', 'questions', 'assignments')) order by a.seq desc limit $2`, [teacherId, limit]))
+     where a.kind = 'echomaps' or (a.teacher_id = $1 and a.kind in ('students', 'questions')) order by a.seq desc limit $2`, [teacherId, limit]))
     .map((r) => ({ ...toEntry(r), topic: r.topic }))
 
 /** Switching the theme back and forth should not fill the activity list. */

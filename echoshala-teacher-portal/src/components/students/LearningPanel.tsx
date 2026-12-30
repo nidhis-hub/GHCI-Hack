@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { LEARNING_STATUSES, type Assignment, type LearningStatus, type StudentLearning, type TopicLearning } from '../../../shared/portal.ts'
+import { LEARNING_STATUSES, type LearningStatus, type StudentLearning, type TopicLearning } from '../../../shared/portal.ts'
 import { useDates, useWords } from '../../hooks/language.ts'
 import { useSession } from '../../hooks/session.ts'
 import { useResource } from '../../hooks/useResource.ts'
@@ -18,7 +17,6 @@ export function LearningPanel({ studentId }: { studentId: string }) {
   const { date, time } = useDates()
   const { notify } = useSession()
   const { data, error, reload, setData } = useResource<StudentLearning>(`/teacher/students/${studentId}/progress`)
-  const work = useResource<Assignment[]>(`/teacher/assignments?student=${studentId}`)
   const [editing, setEditing] = useState<TopicLearning | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   if (!data) return <section className="mt-10"><Loading error={error} onRetry={reload} /></section>
@@ -85,19 +83,6 @@ export function LearningPanel({ studentId }: { studentId: string }) {
       <div>
         <h3 className={heading}>{t('learn.chapters')}</h3>
         {finished.length ? <ul lang="en" className="list-disc pl-6">{finished.map((c) => <li key={c.chapter}>{c.chapter}</li>)}</ul> : <p className="text-muted">{t('learn.noChapters')}</p>}
-      </div>
-
-      <div>
-        <h3 className={heading}>{t('work.ofStudent')}</h3>
-        {work.error && <ErrorNote message={work.error} onRetry={work.reload} />}
-        {work.data && (work.data.length === 0 ? <p className="text-muted">{t('work.noneForStudent')}</p> : (
-          <ul className="space-y-2">
-            {work.data.map((a) => {
-              const at = a.students.find((s) => s.id === studentId)?.submittedAt
-              return <li key={a.id}><Link lang="en" to="/assignments" className="text-link underline">{a.title}</Link> <span className="text-sm text-muted">{at ? t('work.submitted', { time: time(at) }) : t('work.waiting')}</span></li>
-            })}
-          </ul>
-        ))}
       </div>
 
       <details>

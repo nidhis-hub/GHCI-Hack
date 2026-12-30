@@ -35,6 +35,8 @@ Other commands:
 |---|---|
 | `npm test` | Tests this app against the real server code. Needs `npm install` in the teacher folder |
 | `npm run lint` | Checks the code style |
+| `npm run demo:audio` | Makes the Dashboard demo's recordings again (Mac only) |
+| `npm run heart:files` | Rewrites the heart's translation list and tactile pages after a change |
 | `npm run build` then `npm run preview` | Runs the finished version at http://localhost:4174. Use this one to test offline use. |
 
 ## How it works
@@ -55,15 +57,36 @@ The design is in [the student backend guide](../echoshala-teacher-portal/docs/ST
 
 - A fluent speaker should check all Marathi and Hindi text. Some Hindi sentences use masculine forms for "you".
 - Blind students should test it with a real screen reader. Use [the test script](docs/SCREEN_READER_TEST.md).
+- A science teacher should check the heart lesson. [What has and has not been checked](docs/HEART_LESSON.md) is listed.
 - Many devices have no Marathi voice. The app then reads Marathi with a Hindi voice and says so in Settings.
+
+## The first screen
+
+The language page comes first every time the app is opened, in a new tab or window. Loading the page again in the same tab does not bring it back. A signed-in student then goes straight on. After signing out, everyone also chooses again how to use the app, because the next student on a shared device may be someone else. The rule is in `welcomedStore` in `src/state/settings.ts`.
 
 ## Who speaks
 
 The student chooses one of three ways to use the app:
 
 - **With a screen reader:** TalkBack or VoiceOver reads the app. EchoShala speaks only lessons and other things the student asks to hear. Its messages go to the screen reader instead.
-- **Speak everything:** the first tap says what something is, and the second tap uses it. The bar at the bottom always acts on the first tap.
-- **I can see the screen:** normal taps, with optional spoken guidance.
+- **Speak everything:** every option is spoken before it is used. On a phone, one finger explores, a double tap selects the last thing heard, and two fingers scroll. With a mouse, the first click names something and the second uses it.
+- **I can see the screen:** normal taps and clicks, with optional spoken guidance.
+
+## Moving with the keyboard
+
+These keys work on every page, except with a screen reader, which needs them itself.
+
+| Key | What it does |
+|---|---|
+| Right and Left | Next and previous option. Moving never selects. |
+| Escape | Selects the option. In a text box, it ends typing. |
+| Space | Goes to the five buttons at the bottom, and back |
+
+`src/voice/navigate.ts` reads the page itself, so a new page needs nothing extra if it uses real buttons, links and fields. Two attributes are optional: `data-hint` adds a short purpose, and `data-late` marks something that should not be offered first.
+
+Put every text box inside `<SpeakIt>`, which adds the button for filling it by voice.
+
+**How to use EchoShala** on the first page and the Dashboard plays a short recorded demo. Its words are in `src/content/accessDemo.ts`. After changing them, run `npm run demo:audio` on a Mac. The recordings use Apple's voices, which Apple's licence limits to personal, non-commercial use. Replace them with a person's voice, or voices you have rights to, before wider use. On a Mac there is no Marathi voice, so a Hindi one reads the Marathi demo.
 
 All sound goes through `src/audio/manager.ts`, which plays one thing at a time.
 

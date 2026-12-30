@@ -20,7 +20,6 @@ import { DraftJobs } from './jobs.ts'
 import { LessonJobs } from './lessons.ts'
 import { PREFIX } from './prefix.ts'
 import { accountRoutes } from './routes/account.ts'
-import { assignmentRoutes } from './routes/assignments.ts'
 import { audioRoutes } from './routes/audio.ts'
 import { demoRoutes } from './routes/demo.ts'
 import { mapRoutes } from './routes/maps.ts'
@@ -140,7 +139,6 @@ export function buildApp({
       mapRoutes(api, context)
       audioRoutes(api, context)
       studentRoutes(api, context)
-      assignmentRoutes(api, context)
     })
   }, { prefix: PREFIX })
 

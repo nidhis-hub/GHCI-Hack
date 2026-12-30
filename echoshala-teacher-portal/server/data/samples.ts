@@ -2,6 +2,8 @@
 // The passages were written for this project. They are NOT textbook excerpts.
 // Some drafts contain deliberate errors so the checker and review can be shown.
 import type { Concept, EchoMapContent, Reference } from '../../shared/echomap.ts'
+import { HEART_SOURCES, heartDiagram, heartPassage } from '../../shared/heart.ts'
+import { LAYERS, layerSection } from '../../shared/heartLayers.ts'
 
 type Explanation = Concept['text']['en']
 const say = (short: string, detailed: string, example: string): Explanation => ({ short, detailed, example })
@@ -59,52 +61,33 @@ export interface SampleLesson {
 const C9 = 'Project sample text, Class 9'
 const C8 = 'Project sample text, Class 8 basics'
 
+const LAYER_SOURCES = [HEART_SOURCES.four, HEART_SOURCES.door, HEART_SOURCES.vessels, HEART_SOURCES.pump]
+const heartLayer = (layer: (typeof LAYERS)[number], i: number) => concept(['c1', 'c2', 'c4', 'c5'][i],
+  [`Layer ${layer.level}: ${layer.title.en}`, `थर ${layer.level}: ${layer.title.mr}`, `परत ${layer.level}: ${layer.title.hi}`], LAYER_SOURCES[i],
+  layerSection(layer, 'en'), layerSection(layer, 'mr'), layerSection(layer, 'hi'), { keyTerm: layer.term, kind: layer.level === 4 ? 'concept' : 'part', ...(layer.level === 1 && { value: '4', unit: 'chambers' }) })
+
 const heart: SampleLesson = {
   key: 'heart',
   reference: { subject: 'Science', chapterNumber: 15, chapterName: 'Life Processes in Living Organisms', topic: 'Structure of the heart', textbook: C9, page: 'Sample 1' },
-  passage:
-    'The human heart has four chambers. The two upper chambers are called atria and the two lower chambers are called ventricles. The right atrium receives blood from the body. The right ventricle pumps blood to the lungs. The left atrium receives oxygen-rich blood from the lungs. The left ventricle pumps blood to the whole body, so its wall is the thickest. Valves between the atria and ventricles stop blood from flowing backwards.',
+  passage: heartPassage,
   content: {
     ...empty(),
     concepts: {
       items: [
-        concept('c1', ['Heart chambers', 'हृदयाचे कप्पे', 'हृदय के कक्ष'], 'The human heart has four chambers.',
-          say('The heart has four chambers.', 'Two atria are at the top and two ventricles are at the bottom. Blood enters the atria and leaves from the ventricles.', 'Think of a house with two rooms upstairs and two rooms downstairs.'),
-          say('हृदयाला चार कप्पे असतात.', 'वरच्या दोन कप्प्यांना अलिंद आणि खालच्या दोन कप्प्यांना निलय म्हणतात.', 'वर दोन आणि खाली दोन खोल्या असलेल्या घराची कल्पना करा.'),
-          say('हृदय में चार कक्ष होते हैं।', 'ऊपर के दो कक्ष अलिंद और नीचे के दो कक्ष निलय कहलाते हैं।', 'ऐसे घर की कल्पना करो जिसमें दो कमरे ऊपर और दो नीचे हों।'),
-          { value: '4', unit: 'chambers' }),
-        concept('c2', ['Heart valve', 'हृदयाची झडप', 'हृदय का वाल्व'], 'Valves between the atria and ventricles stop blood from flowing backwards.',
-          say('A valve lets blood move one way only.', 'Valves sit between the atria and the ventricles. They close to stop blood from flowing backwards.', 'It works like a door that opens only one way.'),
-          say('झडप रक्ताला एकाच दिशेने जाऊ देते.', 'अलिंद आणि निलय यांच्यामध्ये झडपा असतात. त्या रक्त मागे जाऊ देत नाहीत.', 'एकाच बाजूला उघडणाऱ्या दारासारखे हे काम करते.'),
-          say('वाल्व रक्त को एक ही दिशा में जाने देता है।', 'अलिंद और निलय के बीच वाल्व होते हैं। वे रक्त को पीछे जाने से रोकते हैं।', 'यह एक ही ओर खुलने वाले दरवाज़े जैसा है।'),
-          { kind: 'part' }),
-        concept('c3', ['Heartbeat', 'हृदयाचे ठोके', 'दिल की धड़कन'], '',
+        // The four layers of the chapter, in order, and then the heartbeat.
+        ...LAYERS.map(heartLayer),
+        concept('c3', ['Extra: Heartbeat', 'आणखी थोडे: हृदयाचे ठोके', 'कुछ और: दिल की धड़कन'], '',
           say('The heart beats about 72 times a minute.', 'Each beat pushes blood out of the ventricles.', 'Feel the beat at your wrist after a run.'),
           say('हृदय एका मिनिटात सुमारे ७२ वेळा धडधडते.', 'प्रत्येक ठोक्यात निलयातून रक्त बाहेर ढकलले जाते.', 'धावल्यानंतर मनगटावर ठोके जाणवतात.'),
           say('हृदय एक मिनट में लगभग 72 बार धड़कता है।', 'हर धड़कन में निलय से रक्त बाहर जाता है।', ''),
-          { kind: 'value', value: '72', unit: 'beats per minute' }),
+          { keyTerm: 'Heartbeat', kind: 'value', value: '72', unit: 'beats per minute' }),
       ],
       relationships: [
-        { id: 'r1', from: 'Heart valve', relation: 'prevents backflow between', to: 'Heart chambers', kind: 'functional', direction: 'one-way', description: 'Valves let blood move one way only, so it does not flow backwards.', sourceQuote: 'Valves between the atria and ventricles stop blood from flowing backwards.' },
+        { id: 'r1', from: 'Layer 2: The valves', relation: 'prevents backflow between', to: 'Layer 1: The four chambers', kind: 'functional', direction: 'one-way', description: 'Valves let blood move one way only, so it does not flow backwards.', sourceQuote: HEART_SOURCES.door },
       ],
     },
-    diagrams: {
-      items: [{
-        id: 'd1', title: 'The four chambers', type: 'biological',
-        introduction: 'The heart is shown from the front, so its right side is on your left. There are four parts: two at the top and two at the bottom.',
-        parts: [
-          part('p1', 'Right atrium', 'उजवे अलिंद', 'Receives blood from the body', 'Upper left of the picture', [8, 10, 38, 32], 'short', 'The right atrium receives blood from the body.'),
-          part('p2', 'Left atrium', 'डावे अलिंद', 'Receives oxygen-rich blood from the lungs', 'Upper right of the picture', [54, 10, 38, 32], 'short', 'The left atrium receives oxygen-rich blood from the lungs.'),
-          part('p3', 'Right ventricle', 'उजवे निलय', 'Pumps blood to the lungs', 'Lower left of the picture', [8, 50, 38, 40], 'double', 'The right ventricle pumps blood to the lungs.'),
-          part('p4', 'Left ventricle', 'डावे निलय', 'Pumps blood to the whole body', 'Lower right of the picture', [54, 50, 38, 40], 'long', 'The left ventricle pumps blood to the whole body, so its wall is the thickest.'),
-        ],
-        relationships: [
-          { id: 'dr1', from: 'Right atrium', relation: 'passes blood down to', to: 'Right ventricle', kind: 'functional', direction: 'one-way', description: 'Blood moves down from the atrium to the ventricle below it.', sourceQuote: 'Valves between the atria and ventricles' },
-          { id: 'dr2', from: 'Left atrium', relation: 'passes blood down to', to: 'Left ventricle', kind: 'functional', direction: 'one-way', description: 'Blood moves down from the atrium to the ventricle below it.', sourceQuote: 'Valves between the atria and ventricles' },
-        ],
-      }],
-    },
-    prerequisites: { items: [{ id: 'q1', concept: 'Blood carries oxygen', neededFor: 'Heart chambers', why: 'The student must know why blood visits the lungs.', sourceQuote: 'oxygen-rich blood from the lungs' }] },
+    diagrams: { items: [heartDiagram()] },
+    prerequisites: { items: [{ id: 'q1', concept: 'Blood carries oxygen', neededFor: 'Layer 1: The four chambers', why: 'The student must know why blood visits the lungs.', sourceQuote: 'oxygen-rich blood from the lungs' }] },
     learning: {
       mistakes: [{ id: 'm1', mistake: 'The right side of the heart is on the right of the picture.', why: 'Diagrams show the heart as if facing another person.', correction: 'In the picture, the right side of the heart is on your left.', teachingTip: 'Ask the student to imagine facing a friend and shaking hands.', sourceQuote: '' }],
       questions: [{ id: 'x1', kind: 'practice', question: 'Which chamber has the thickest wall?', options: ['Right atrium', 'Left atrium', 'Left ventricle'], answer: 2, explanation: 'The left ventricle pumps blood to the whole body, so it needs the thickest wall.', sourceQuote: 'so its wall is the thickest' }],

@@ -49,7 +49,7 @@ erDiagram
 | `topic_completions`, `learning_sessions`, `progress_events` | Finished topics, activity and single answers |
 | `student_concept_mastery` | A score per concept |
 | `learning_status_decisions` | Each time a teacher agrees with or overrides a suggested status |
-| `assignments`, `assignment_students`, `assignment_submissions` | Set work and answers |
+| `assignments`, `assignment_students`, `assignment_submissions` | Not used. Left from *Assign Work*, which was removed from the portal |
 | `student_questions`, `teacher_replies` | Questions, approved answers and every reply |
 | `student_access`, `student_sessions` | Student sign-in: the account, failed tries, and hashed session tokens |
 | `student_events` | Everything a student does, in order. Never changed. `progress_events`, `learning_sessions`, `student_concept_mastery` and `topic_completions` are filled from it |
@@ -68,7 +68,7 @@ Keys are UUIDs. Records that must keep their order also have a counter, `seq`.
 ## Who can read what
 
 - **The browser never connects to the database.** Supabase's `anon` and `authenticated` roles have no access to any table, view or function here. New tables stay closed to them. After adding a function, revoke it from `public`, because PostgreSQL opens new functions to everyone.
-- **Student records are read as `portal_teacher`**, a role that cannot sign in. The server names the teacher, and Row Level Security returns only that teacher's students and assignments. Accounts with `access = 'admin'` reach all.
+- **Student records are read as `portal_teacher`**, a role that cannot sign in. The server names the teacher, and Row Level Security returns only that teacher's students. Accounts with `access = 'admin'` reach all.
 - **Students are served as `portal_student`**, another role that cannot sign in. It sees one student's own records and approved versions only, and cannot write lessons.
 - Recordings are in the private storage bucket `lesson-audio`. The server passes them on after checking the session.
 

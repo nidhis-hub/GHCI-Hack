@@ -4,7 +4,6 @@ import { byId, doc, notFound, text, type Api, type Context } from '../context.ts
 import { HttpError } from '../errors.ts'
 import { describeMaterials, explainedIn } from '../materials.ts'
 import { log, recentActivity } from '../repositories/activity.ts'
-import { countOpenAssignments } from '../repositories/assignments.ts'
 import { decideStatus, learningOf } from '../repositories/learning.ts'
 import { countMaps, latestMaps, publishedMaps } from '../repositories/maps.ts'
 import { countOpenQuestions, findQuestion, findQuestions, reply, resolve } from '../repositories/questions.ts'
@@ -30,7 +29,6 @@ export function dashboardRoutes(api: Api, { db, rules, signedIn }: Context) {
         activity: await recentActivity(sql, teacher.id, LISTED),
         students,
         openQuestions: await countOpenQuestions(sql, teacher),
-        openAssignments: await countOpenAssignments(sql, teacher),
       }
     })
   })
